@@ -1,5 +1,6 @@
 ---
 import '../styles/instrumentos-portal.css';
+import { isLoopbackOrigin, resolveRequestAuthOrigin } from '../lib/auth-origin.ts';
 import type { PortalViewer } from '../lib/instrumentos-portal/service.ts';
 
 interface Props {
@@ -20,8 +21,10 @@ const {
 
 const pageTitle = title ? `${title} · Instrumentos Musiki` : 'Instrumentos · Vitrina Organológica Musiki';
 const currentPath = Astro.originPathname || Astro.url.pathname || '/';
-const isLocal = Astro.url.hostname === 'localhost' || Astro.url.hostname.endsWith('.localhost');
-const musikiBase = isLocal ? `http://localhost:${Astro.url.port || '4321'}` : 'https://musiki.org.ar';
+const reqOrigin = resolveRequestAuthOrigin(Astro.request);
+const isLocal = isLoopbackOrigin(reqOrigin) || reqOrigin.includes('.localhost');
+const localPort = (() => { try { return new URL(reqOrigin).port || '4321'; } catch { return '4321'; } })();
+const musikiBase = isLocal ? `http://localhost:${localPort}` : 'https://musiki.org.ar';
 const loginHref = `/api/instrumentos/sso?action=login&returnTo=${encodeURIComponent(currentPath)}`;
 const logoutHref = `/api/instrumentos/sso?action=logout&returnTo=${encodeURIComponent(currentPath)}`;
 ---

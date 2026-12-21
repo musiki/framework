@@ -46,6 +46,11 @@ if (session?.user?.email) {
 // When Logto is configured it replaces authentik as the primary login;
 // Google stays below as fallback in both cases.
 const logtoEnabled = Boolean(process.env.LOGTO_ISSUER_URL || import.meta.env.LOGTO_ISSUER_URL);
+const autoLogto =
+    tenant.id === DEFAULT_TENANT_ID &&
+    logtoEnabled &&
+    Astro.url.searchParams.get("provider") === "logto" &&
+    !Astro.url.searchParams.has("error");
 
 // Non-default tenants (hem): no button when their Logto client is not set up,
 // since auth.config.ts only registers the provider when it is configured.
@@ -136,5 +141,16 @@ const tenantProviderReady = tenant.id === DEFAULT_TENANT_ID || isTenantAuthProvi
             </>)}
         </div>
     </main>
+    {autoLogto && (
+        <script define:vars={{ callbackUrl }}>
+            // Auto-launch Musiki Logto OIDC flow when redirected from subdomains (e.g. instrumentos.musiki.org.ar)
+            window.addEventListener('DOMContentLoaded', () => {
+                const firstBtn = document.querySelector('.provider-login button');
+                if (firstBtn instanceof HTMLButtonElement) {
+                    firstBtn.click();
+                }
+            });
+        </script>
+    )}
 </body>
 </html>

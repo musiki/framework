@@ -1,5 +1,6 @@
 ---
 import NewEthicsTagModal from '../instrumentos/NewEthicsTagModal.astro';
+import { isLoopbackOrigin, resolveRequestAuthOrigin } from '../../lib/auth-origin.ts';
 import {
   getCourseProjectWorkspaceState,
   resolvePortalViewer,
@@ -54,9 +55,11 @@ const editableProjects: InstrumentProjectRecord[] = isTeacherViewer
   ? (workspace?.allCourseProjects ?? [])
   : (workspace?.myProjects ?? []);
 
-const isLocal = Astro.url.hostname === 'localhost' || Astro.url.hostname.endsWith('.localhost');
+const reqOrigin = resolveRequestAuthOrigin(Astro.request);
+const isLocal = isLoopbackOrigin(reqOrigin) || reqOrigin.includes('.localhost');
+const localPort = (() => { try { return new URL(reqOrigin).port || '4321'; } catch { return '4321'; } })();
 const portalOrigin = isLocal
-  ? `http://instrumentos.localhost:${Astro.url.port || '4321'}`
+  ? `http://instrumentos.localhost:${localPort}`
   : 'https://instrumentos.musiki.org.ar';
 
 const stateJson = JSON.stringify({
