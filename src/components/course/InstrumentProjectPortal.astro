@@ -55,6 +55,29 @@ const editableProjects: InstrumentProjectRecord[] = isTeacherViewer
   ? (workspace?.allCourseProjects ?? [])
   : (workspace?.myProjects ?? []);
 
+function groupProjectsByYear(list: InstrumentProjectRecord[]) {
+  const byYear = new Map<number, InstrumentProjectRecord[]>();
+  for (const p of list) {
+    const yr = Number(p.year || 2026);
+    const arr = byYear.get(yr) ?? [];
+    arr.push(p);
+    byYear.set(yr, arr);
+  }
+  return Array.from(byYear.entries())
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, items]) => ({
+      year,
+      items: items.sort((a, b) => a.title.localeCompare(b.title, 'es')),
+      publishedCount: items.filter((i) => i.status === 'published').length,
+      submittedCount: items.filter((i) => i.status === 'submitted').length,
+      draftCount: items.filter((i) => i.status === 'draft' || i.status === 'needs_changes').length,
+    }));
+}
+
+const editableByYear = groupProjectsByYear(editableProjects);
+const catedraByYear = groupProjectsByYear(workspace?.allCourseProjects ?? []);
+const firstProjectId = editableByYear[0]?.items[0]?.id ?? '';
+
 const reqOrigin = resolveRequestAuthOrigin(Astro.request);
 const isLocal = isLoopbackOrigin(reqOrigin) || reqOrigin.includes('.localhost');
 const localPort = (() => { try { return new URL(reqOrigin).port || '4321'; } catch { return '4321'; } })();
@@ -84,9 +107,9 @@ const moaieAxes: MoaieAxis[] = ['M', 'O', 'A', 'I', 'E'];
   <header class="ipp-header">
     <div>
       <span class="ipp-kicker">Trabajo Práctico · Base de Datos Obra-Instrumento ({courseId.toUpperCase()})</span>
-      <h1 class="ipp-title">Planilla de Proyecto Obra-Instrumento</h1>
+      <h1 class="ipp-title">Proyecto Final: Obra-Instrumento</h1>
       <p class="ipp-subtitle">
-        Completá la ficha técnica, audiovisual (incluyendo obra y coloquio), las 4 dimensiones de <strong>Ética Instrumental (Tresch &amp; Dolan)</strong> con etiquetas repetibles y la puntuación <strong>MOAIE</strong>. Al aprobarse, se publica en <a href={portalOrigin} target="_blank" rel="noopener">instrumentos.musiki.org.ar ↗</a>.
+        Completá la ficha técnica, audiovisual (obra, bitácora y coloquio), las 4 dimensiones de <strong>Ética Instrumental (Tresch &amp; Dolan)</strong> con etiquetas repetibles y la puntuación <strong>MOAIE</strong>. Los docentes curan y publican las obras seleccionadas en <a href={portalOrigin} target="_blank" rel="noopener" title="Muestra de obras destacadas de Instrumentos">MODI (instrumentos.musiki.org.ar) ↗</a>.
       </p>
     </div>
 
@@ -122,18 +145,28 @@ const moaieAxes: MoaieAxis[] = ['M', 'O', 'A', 'I', 'E'];
     <>
       <p class="ipp-feedback" id="ipp-feedback" hidden role="status"></p>
 
+      {!isTeacherViewer && (
+        <div class="ipp-privacy-note">
+          <strong>Privacidad de entrega:</strong> tu borrador y tu entrega final son visibles únicamente para tu grupo y los docentes de la cátedra (lxs compañerxs del mismo año no ven entregas en curso). Como referencia pública podés consultar las obras curadas en <a href={portalOrigin} target="_blank" rel="noopener">MODI ↗</a>.
+        </div>
+      )}
+
       <!-- ── VISTA 1: PLANILLA DATA ENTRY ──────────────────────────────── -->
       <div class="ipp-pane" data-ipp-pane="form" hidden={effectiveView !== 'form'}>
         <!-- Barra de selección de proyecto existente o nuevo -->
         <div class="ipp-project-bar">
           <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; flex:1;">
             <label for="ipp-project-select" style="font-size:0.8rem; font-weight:600;">Proyecto activo:</label>
-            <select id="ipp-project-select" class="ipp-select" style="max-width:340px;">
+            <select id="ipp-project-select" class="ipp-select" style="max-width:360px;">
               <option value="__new__">+ Crear nueva Obra-Instrumento…</option>
-              {editableProjects.map((p, idx) => (
-                <option value={p.id} selected={idx === 0}>
-                  {p.cohortGroup ? `[${p.cohortGroup}] ` : ''}{p.title} ({p.year}) — {p.status}
-                </option>
+              {editableByYear.map((grp) => (
+                <optgroup label={`Año ${grp.year} (${grp.items.length})`}>
+                  {grp.items.map((p) => (
+                    <option value={p.id} selected={p.id === firstProjectId}>
+                      {p.cohortGroup ? `[${p.cohortGroup}] ` : ''}{p.title} — {p.status}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
             <span class="ipp-status-badge" id="ipp-status-badge">Borrador</span>
@@ -516,32 +549,55 @@ const moaieAxes: MoaieAxis[] = ['M', 'O', 'A', 'I', 'E'];
         </form>
       </div>
 
-      <!-- ── VISTA 2: PANEL CÁTEDRA ────────────────────────────────────── -->
+      <!-- ── VISTA 2: PANEL CÁTEDRA (SUBCARPETAS POR AÑO) ──────────────── -->
       {isTeacherViewer && (
         <div class="ipp-pane" data-ipp-pane="catedra" hidden={effectiveView !== 'catedra'}>
-          <div class="ipp-catedra-list">
-            {(workspace?.allCourseProjects ?? []).map((p) => (
-              <article class="ipp-catedra-card">
-                <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; flex-wrap:wrap;">
-                  <div>
-                    <span class="ipp-kicker">{p.cohortGroup || 'Sin grupo'} · {p.year} · Estado: {p.status.toUpperCase()}</span>
-                    <h3 style="margin:0.2rem 0;">{p.title}</h3>
-                    <p style="margin:0; font-size:0.82rem; opacity:0.8;">{p.memberNames.join(' · ')}</p>
+          <div class="ipp-catedra-folders">
+            {catedraByYear.length === 0 ? (
+              <p style="font-size:0.86rem; opacity:0.75;">Todavía no hay proyectos cargados en esta cátedra.</p>
+            ) : (
+              catedraByYear.map((grp, idx) => (
+                <details class="ipp-year-folder" open={idx === 0}>
+                  <summary class="ipp-year-summary">
+                    <span class="ipp-year-title">
+                      <span aria-hidden="true">📁</span>
+                      <strong>{grp.year}</strong>
+                      <span class="ipp-year-count">{grp.items.length} {grp.items.length === 1 ? 'proyecto' : 'proyectos'}</span>
+                    </span>
+                    <span class="ipp-year-stats">
+                      {grp.publishedCount > 0 && <span class="ipp-mini-stat is-pub">{grp.publishedCount} en MODI</span>}
+                      {grp.submittedCount > 0 && <span class="ipp-mini-stat is-sub">{grp.submittedCount} entregados</span>}
+                      {grp.draftCount > 0 && <span class="ipp-mini-stat">{grp.draftCount} borrador/ajustes</span>}
+                    </span>
+                  </summary>
+
+                  <div class="ipp-catedra-list">
+                    {grp.items.map((p) => (
+                      <article class="ipp-catedra-card">
+                        <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; flex-wrap:wrap;">
+                          <div>
+                            <span class="ipp-kicker">{p.cohortGroup || 'Sin grupo'} · {p.year} · Estado: {p.status.toUpperCase()}</span>
+                            <h3 style="margin:0.2rem 0;">{p.title}</h3>
+                            <p style="margin:0; font-size:0.82rem; opacity:0.8;">{p.memberNames.join(' · ')}</p>
+                          </div>
+                          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                            <button type="button" class="ipp-btn ipp-btn--sm" data-edit-project-id={p.id}>
+                              Abrir en planilla
+                            </button>
+                            {p.status === 'published' && (
+                              <a class="ipp-btn ipp-btn--sm" href={`${portalOrigin}/${p.slug}`} target="_blank" rel="noopener">
+                                Ver en MODI ↗
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <p style="margin:0.55rem 0 0; font-size:0.85rem;">{p.synopsis}</p>
+                      </article>
+                    ))}
                   </div>
-                  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
-                    <button type="button" class="ipp-btn ipp-btn--sm" data-edit-project-id={p.id}>
-                      Abrir en planilla
-                    </button>
-                    {p.status === 'published' && (
-                      <a class="ipp-btn ipp-btn--sm" href={`${portalOrigin}/${p.slug}`} target="_blank" rel="noopener">
-                        Ver ficha pública ↗
-                      </a>
-                    )}
-                  </div>
-                </div>
-                <p style="margin:0.55rem 0 0; font-size:0.85rem;">{p.synopsis}</p>
-              </article>
-            ))}
+                </details>
+              ))
+            )}
           </div>
         </div>
       )}
@@ -1259,10 +1315,77 @@ const moaieAxes: MoaieAxis[] = ['M', 'O', 'A', 'I', 'E'];
     color: #031521;
     font-weight: 700;
   }
+  .ipp-privacy-note {
+    margin: 0 0 1rem;
+    padding: 0.7rem 0.95rem;
+    border-radius: 9px;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    background: rgba(16, 185, 129, 0.08);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+  .ipp-catedra-folders {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .ipp-year-folder {
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    border-radius: 12px;
+    background: rgba(128, 128, 128, 0.04);
+    overflow: hidden;
+  }
+  .ipp-year-summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 0.85rem 1.05rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    background: rgba(128, 128, 128, 0.07);
+    user-select: none;
+  }
+  .ipp-year-summary::-webkit-details-marker {
+    display: none;
+  }
+  .ipp-year-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.96rem;
+  }
+  .ipp-year-count {
+    font-size: 0.78rem;
+    opacity: 0.75;
+    font-weight: 400;
+  }
+  .ipp-year-stats {
+    display: inline-flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .ipp-mini-stat {
+    font-size: 0.72rem;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    background: rgba(128, 128, 128, 0.1);
+  }
+  .ipp-mini-stat.is-pub {
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #10b981;
+  }
+  .ipp-mini-stat.is-sub {
+    border-color: rgba(14, 165, 233, 0.45);
+    color: #0ea5e9;
+  }
   .ipp-catedra-list {
     display: flex;
     flex-direction: column;
-    gap: 0.8rem;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem 1rem;
   }
   .ipp-catedra-card {
     padding: 1rem;

@@ -1082,6 +1082,9 @@ export async function saveInstrumentProjectSubmission(
   const aiAttribution = String(input.aiAttribution ?? '').trim();
 
   const action = String(input.action || 'save_draft');
+  if (!viewer.isTeacher && (action === 'publish' || action === 'needs_changes' || input.status === 'published')) {
+    return { error: 'Solo los docentes de la cátedra pueden publicar o moderar obras en MODI.' };
+  }
   let nextStatus: ProjectStatus = 'draft';
   if (action === 'submit') {
     if (!synopsis) return { error: 'Completá la sinopsis breve antes de entregar el proyecto.' };

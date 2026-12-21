@@ -62,12 +62,13 @@ test('instrumentos.musiki.org.ar tenant routing and internal mount isolation', (
 });
 
 test('seed projects (UNTREF i2 2015-2026) & Tresch-Dolan tags integrity', () => {
-  assert.equal(SEED_PROJECTS.length, 6);
+  assert.equal(SEED_PROJECTS.length, 7);
   const slugs = SEED_PROJECTS.map((p) => p.slug);
   assert.deepEqual(slugs, [
     'reminiscencias',
     'discofono',
     'citaralab',
+    'tierra-y-agua',
     'noclip',
     'calinco',
     'con-los-ojos-bien-cerrados',
@@ -92,6 +93,9 @@ test('seed projects (UNTREF i2 2015-2026) & Tresch-Dolan tags integrity', () => 
   assert.equal(extractYouTubeId('https://youtu.be/inhW-9iC2x0?si=OeQhYwuhpZR_vqq3'), 'inhW-9iC2x0');
   assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=wFqsqv713r0'), 'wFqsqv713r0');
   assert.equal(extractYouTubeId('https://youtu.be/Q8HQ07mjnEY'), 'Q8HQ07mjnEY');
+  assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=MOXhRQowslQ'), 'MOXhRQowslQ');
+  assert.equal(extractYouTubeId('https://youtu.be/yFROjE982Ig'), 'yFROjE982Ig');
+  assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=fvaoCLL2P_Q'), 'fvaoCLL2P_Q');
   assert.equal(extractYouTubeId('https://youtu.be/wT0P8gFgsNQ'), 'wT0P8gFgsNQ');
   assert.equal(extractYouTubeId('https://youtu.be/CY0YGelW8-I'), 'CY0YGelW8-I');
   assert.equal(extractYouTubeId('https://youtu.be/mvy89-0JoNE'), 'mvy89-0JoNE');

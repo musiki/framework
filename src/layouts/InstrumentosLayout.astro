@@ -84,12 +84,23 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
         <div>
           <strong>instrumentos.musiki.org.ar</strong> · Cátedras de Instrumento I &amp; II · Organología Especulativa, Ética Instrumental (Tresch &amp; Dolan) y Modelo MOAIE.
         </div>
-        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-          <a href="/etica">Taxonomía Ética</a>
-          <a href="/moaie">Radar MOAIE</a>
-          <a href={`${musikiBase}/i1/proyecto`}>Planilla I1</a>
-          <a href={`${musikiBase}/i2/proyecto`}>Planilla I2</a>
-          <a href={musikiBase}>Musiki LMS</a>
+        <div class="ins-footer-right">
+          <div style="display:flex; gap:1rem; flex-wrap:wrap; align-items:center;">
+            <a href="/etica">Taxonomía Ética</a>
+            <a href="/moaie">Radar MOAIE</a>
+            <a href={`${musikiBase}/i1/proyecto`}>Planilla I1</a>
+            <a href={`${musikiBase}/i2/proyecto`}>Planilla I2</a>
+            <a href={musikiBase}>Musiki LMS</a>
+          </div>
+          <a
+            class="ins-untref-link"
+            href="https://www.untref.edu.ar/carrera/musica"
+            target="_blank"
+            rel="noopener"
+            title="Licenciatura en Música · Universidad Nacional de Tres de Febrero (UNTREF)"
+          >
+            <img src="/logos/logo-untref.svg" alt="UNTREF · Licenciatura en Música" class="ins-untref-logo" loading="lazy" />
+          </a>
         </div>
       </div>
     </footer>
