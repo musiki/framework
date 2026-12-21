@@ -9,7 +9,9 @@ import { parseEvalBlock } from '../lib/eval/parse-eval-block.mjs';
 const { Pool } = pg;
 
 const cwd = process.cwd();
+const allContentRoot = path.resolve(cwd, 'src/content');
 const contentRoot = path.resolve(cwd, 'src/content/cursos');
+const blogRoot = path.resolve(cwd, 'src/content/blog');
 const envPath = path.resolve(cwd, '.env');
 
 const normalizeText = (value) => String(value || '').trim();
@@ -32,8 +34,8 @@ const normalizeContentSegment = (value, { keepIndex = false } = {}) => {
   return cleaned.replace(/\s+/g, '-').toLowerCase();
 };
 
-const toContentEntryId = (absoluteFilePath) => {
-  const relativePath = path.relative(contentRoot, absoluteFilePath);
+const toContentEntryId = (absoluteFilePath, rootDir = contentRoot) => {
+  const relativePath = path.relative(rootDir, absoluteFilePath);
   if (!relativePath || relativePath.startsWith('..')) return '';
 
   const parts = relativePath.split(path.sep).filter(Boolean);
@@ -104,12 +106,13 @@ const isSystemMetaAssignment = (assignment) =>
   isSystemMetaAssignmentRef(assignment?.id) || isSystemMetaAssignmentRef(assignment?.slug);
 
 const buildLiveAssignments = () => {
-  const files = walkFiles(contentRoot).filter(isMarkdownFile);
   const liveAssignments = new Map();
 
-  files.forEach((filePath) => {
+  // 1) Course markdown files (src/content/cursos/**)
+  const courseFiles = walkFiles(contentRoot).filter(isMarkdownFile);
+  courseFiles.forEach((filePath) => {
     const raw = fs.readFileSync(filePath, 'utf8');
-    const entryId = toContentEntryId(filePath);
+    const entryId = toContentEntryId(filePath, contentRoot);
     const courseId = normalizeText(entryId.split('/')[0]);
     if (!entryId || !courseId) return;
 
@@ -129,6 +132,39 @@ const buildLiveAssignments = () => {
       liveAssignments.set(evalId, {
         id: evalId,
         courseId,
+        slug: entryId,
+      });
+    });
+  });
+
+  // 2) Public/shared content files (src/content/** excluding cursos/** and blog/**)
+  const sharedFiles = walkFiles(allContentRoot).filter(
+    (filePath) =>
+      isMarkdownFile(filePath)
+      && !filePath.startsWith(`${contentRoot}${path.sep}`)
+      && !filePath.startsWith(`${blogRoot}${path.sep}`),
+  );
+  sharedFiles.forEach((filePath) => {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const entryId = toContentEntryId(filePath, allContentRoot);
+    if (!entryId) return;
+
+    extractEvalBlocks(raw, {
+      sourcePath: `content/${entryId}`,
+      fallbackIdBase: sanitizeFallbackId(entryId) || 'content-entry',
+    }).forEach((block, index) => {
+      const parsed = parseEvalBlock(block, {
+        fallbackId: `${sanitizeFallbackId(entryId) || 'content-entry'}-eval-${index + 1}`,
+      });
+
+      if (!parsed || typeof parsed !== 'object') return;
+
+      const evalId = normalizeText(parsed.id);
+      if (!evalId || liveAssignments.has(evalId)) return;
+
+      liveAssignments.set(evalId, {
+        id: evalId,
+        courseId: '',
         slug: entryId,
       });
     });
@@ -261,32 +297,28 @@ const main = async () => {
   const staleIds = staleAssignments.map((assignment) => normalizeText(assignment?.id)).filter(Boolean);
 
   let deletedAssignments = 0;
-  let deletedSubmissions = 0;
+  let preservedWithSubmissions = 0;
 
   for (const ids of chunkList(staleIds, 100)) {
     if (ids.length === 0) continue;
 
-    const { rows: staleSubmissions } = await pool.query(
-      'SELECT id, "assignmentId" FROM "Submission" WHERE "assignmentId" = ANY($1)',
-      [ids]
+    const { rows: referencedRows } = await pool.query(
+      'SELECT DISTINCT "assignmentId" FROM "Submission" WHERE "assignmentId" = ANY($1)',
+      [ids],
     );
+    const referencedSet = new Set(
+      (referencedRows || []).map((row) => normalizeText(row?.assignmentId)).filter(Boolean),
+    );
+    const deletableIds = ids.filter((id) => !referencedSet.has(id));
+    preservedWithSubmissions += ids.length - deletableIds.length;
 
-    const submissionIds = (staleSubmissions || []).map((row) => normalizeText(row?.id)).filter(Boolean);
-    deletedSubmissions += submissionIds.length;
-
-    for (const submissionIdChunk of chunkList(submissionIds, 100)) {
-      if (submissionIdChunk.length === 0) continue;
+    if (deletableIds.length > 0) {
       await pool.query(
-        'DELETE FROM "Submission" WHERE id = ANY($1)',
-        [submissionIdChunk]
+        'DELETE FROM "Assignment" WHERE id = ANY($1)',
+        [deletableIds],
       );
+      deletedAssignments += deletableIds.length;
     }
-
-    await pool.query(
-      'DELETE FROM "Assignment" WHERE id = ANY($1)',
-      [ids]
-    );
-    deletedAssignments += ids.length;
   }
 
   await pool.end();
@@ -298,7 +330,7 @@ const main = async () => {
         inserted,
         updated,
         deletedAssignments,
-        deletedSubmissions,
+        preservedWithSubmissions,
       },
       null,
       2,

@@ -35,36 +35,11 @@ const ensureMetaAssignment = async (
   courseId: string,
   slug: string,
 ) => {
-  const { data: assignments, error: existingError } = await query(
-    'SELECT "id" FROM "Assignment" WHERE "id" = $1',
-    [assignmentId]
+  const { error } = await query(
+    'INSERT INTO "Assignment" ("id", "courseId", "slug") VALUES ($1, $2, $3) ON CONFLICT ("id") DO NOTHING',
+    [assignmentId, courseId, slug],
   );
-
-  if (existingError) throw existingError;
-  if (assignments && assignments.length > 0) return;
-
-  const baseAssignment = {
-    id: assignmentId,
-    courseId,
-    slug,
-  };
-
-  const withWeight = await query(
-    'INSERT INTO "Assignment" ("id", "courseId", "slug", "weight") VALUES ($1, $2, $3, $4) RETURNING "id"',
-    [assignmentId, courseId, slug, 1]
-  );
-  if (!withWeight.error) return;
-
-  const weightMissing =
-    typeof withWeight.error.message === 'string'
-    && withWeight.error.message.toLowerCase().includes('weight');
-  if (!weightMissing) throw withWeight.error;
-
-  const withoutWeight = await query(
-    'INSERT INTO "Assignment" ("id", "courseId", "slug") VALUES ($1, $2, $3) RETURNING "id"',
-    [assignmentId, courseId, slug]
-  );
-  if (withoutWeight.error) throw withoutWeight.error;
+  if (error) throw error;
 };
 
 const rangesOverlap = (block: AgendaBlock | AgendaEvent, startMinute: number, endMinute: number) =>

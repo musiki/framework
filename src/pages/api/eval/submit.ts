@@ -1,6 +1,11 @@
 import type { APIRoute } from 'astro';
 import { query } from '../../../lib/db/pool';
+import { assignmentValuesDiffer } from '../../../lib/db/assignment-payload';
 import { buildEvalCatalog, type EvalCatalogEntry } from '../../../lib/eval-catalog';
+import {
+  insertAssignmentSafe,
+  updateAssignmentSafe,
+} from '../../../lib/eval-sync';
 import { canonicalizeCourseId, canonicalizeCourseSlugPath } from '../../../lib/course-alias';
 import { isElevatedGlobalRole } from '../../../lib/roles';
 import { sm2, qualityFromOutcome } from '../../../lib/eval/srs';
@@ -154,80 +159,6 @@ async function resolveAssignmentLocation(
   };
 }
 
-function valuesDiffer(left: unknown, right: unknown): boolean {
-  const normalize = (value: unknown): unknown => {
-    if (value instanceof Date) return value.toISOString();
-    return value ?? null;
-  };
-
-  const l = normalize(left);
-  const r = normalize(right);
-
-  if (typeof l === 'string' || typeof r === 'string') {
-    return String(l ?? '') !== String(r ?? '');
-  }
-
-  if (typeof l === 'number' || typeof r === 'number') {
-    const ln = Number(l ?? NaN);
-    const rn = Number(r ?? NaN);
-    if (Number.isNaN(ln) && Number.isNaN(rn)) return false;
-    return ln !== rn;
-  }
-
-  return JSON.stringify(l) !== JSON.stringify(r);
-}
-
-function extractColumnNameFromError(message: string): string {
-  if (!message) return '';
-
-  const patterns = [
-    /Could not find the '([^']+)' column/i,
-    /column "([^"]+)" of relation/i,
-  ];
-
-  for (const pattern of patterns) {
-    const match = message.match(pattern);
-    if (match?.[1]) return cleanString(match[1]);
-  }
-
-  return '';
-}
-
-async function updateAssignmentSafe(
-  assignmentId: string,
-  payload: Record<string, unknown>,
-) {
-  let draft: Record<string, unknown> = { ...payload };
-  let attempts = 0;
-
-  while (Object.keys(draft).length > 0 && attempts < 12) {
-    attempts += 1;
-    
-    const keys = Object.keys(draft);
-    const setClause = keys.map((key, i) => `"${key}" = $${i + 1}`).join(', ');
-    const { error } = await query(
-      `UPDATE "Assignment" SET ${setClause} WHERE "id" = $${keys.length + 1}`,
-      [...keys.map(k => draft[k]), assignmentId]
-    );
-    
-    if (!error) return;
-
-    const missingColumn = extractColumnNameFromError(String(error.message || ''));
-    if (missingColumn && Object.prototype.hasOwnProperty.call(draft, missingColumn)) {
-      delete draft[missingColumn];
-      continue;
-    }
-
-    // Retry once without JSON-ish fields if their type differs from the current schema.
-    if (Object.prototype.hasOwnProperty.call(draft, 'settings')) {
-      delete draft.settings;
-      continue;
-    }
-
-    throw error;
-  }
-}
-
 function buildAssignmentMetadataPayload(
   evalId: string,
   finalCourseId: string,
@@ -249,45 +180,40 @@ function buildAssignmentMetadataPayload(
     type: cleanString(catalogEntry.evalType || 'unknown'),
     mode: cleanString(catalogEntry.mode || 'self'),
     prompt,
+    group: cleanString(catalogEntry.group),
     points: Number(catalogEntry.points || 0) || 0,
+    options: Array.isArray(catalogEntry.options) ? catalogEntry.options : [],
     lessonId: cleanString(catalogEntry.entryId),
     sourcePath: cleanString(catalogEntry.sourcePath),
     noteType: cleanString(catalogEntry.noteType),
     noteTypeLabel: cleanString(catalogEntry.noteTypeLabel),
     contentHash: cleanString(catalogEntry.contentHash),
     contentVersion: cleanString(catalogEntry.contentVersion),
-    settings: {
-      evalId,
-      evalType: cleanString(catalogEntry.evalType || 'unknown'),
-      mode: cleanString(catalogEntry.mode || 'self'),
-      prompt,
-      options: Array.isArray(catalogEntry.options) ? catalogEntry.options : [],
-      sourceCollection: cleanString(catalogEntry.sourceCollection),
-      entryId: cleanString(catalogEntry.entryId),
-      entryTitle: title,
-      noteType: cleanString(catalogEntry.noteType),
-      noteTypeLabel: cleanString(catalogEntry.noteTypeLabel),
-      sourcePath: cleanString(catalogEntry.sourcePath),
-      contentHash: cleanString(catalogEntry.contentHash),
-      contentVersion: cleanString(catalogEntry.contentVersion),
-      evalSnapshot:
-        catalogEntry.evalSnapshot && typeof catalogEntry.evalSnapshot === 'object'
-          ? catalogEntry.evalSnapshot
-          : {},
-    },
-    updatedAt: new Date().toISOString(),
+    settings:
+      catalogEntry.evalSnapshot && typeof catalogEntry.evalSnapshot === 'object'
+        ? catalogEntry.evalSnapshot
+        : {},
   };
 
-  if (!existingAssignment) return candidateFields;
+  if (!existingAssignment) {
+    return {
+      ...candidateFields,
+      updatedAt: new Date().toISOString(),
+    };
+  }
 
   const existingKeys = new Set(Object.keys(existingAssignment));
   const updatePayload: Record<string, unknown> = {};
   Object.entries(candidateFields).forEach(([key, value]) => {
     if (!existingKeys.has(key)) return;
-    if (valuesDiffer(existingAssignment[key], value)) {
+    if (assignmentValuesDiffer(existingAssignment[key], value)) {
       updatePayload[key] = value;
     }
   });
+
+  if (Object.keys(updatePayload).length > 0 && existingKeys.has('updatedAt')) {
+    updatePayload.updatedAt = new Date().toISOString();
+  }
 
   return updatePayload;
 }
@@ -511,31 +437,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
         id: evalId,
         courseId: finalCourseId,
         slug: finalSlug,
+        weight: 1,
       };
 
-      const withWeight = await query(
-        'INSERT INTO "Assignment" ("id", "courseId", "slug", "weight") VALUES ($1, $2, $3, $4) RETURNING *',
-        [evalId, finalCourseId, finalSlug, 1]
+      await insertAssignmentSafe(assignmentBase);
+      const { data: createdAssignments, error: createdAssignmentError } = await query(
+        'SELECT * FROM "Assignment" WHERE "id" = $1 LIMIT 1',
+        [evalId],
       );
-
-      if (withWeight.error) {
-        const weightMissing =
-          typeof withWeight.error.message === 'string' &&
-          withWeight.error.message.toLowerCase().includes('weight');
-
-        if (weightMissing) {
-          const withoutWeight = await query(
-            'INSERT INTO "Assignment" ("id", "courseId", "slug") VALUES ($1, $2, $3) RETURNING *',
-            [evalId, finalCourseId, finalSlug]
-          );
-          if (withoutWeight.error) throw withoutWeight.error;
-          assignmentRow = withoutWeight.data?.[0] || assignmentBase;
-        } else {
-          throw withWeight.error;
-        }
-      } else {
-        assignmentRow = withWeight.data?.[0] || assignmentBase;
-      }
+      if (createdAssignmentError) throw createdAssignmentError;
+      assignmentRow = createdAssignments?.[0] || assignmentBase;
     }
 
     const metadataUpdate = buildAssignmentMetadataPayload(

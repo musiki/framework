@@ -1,5 +1,9 @@
 import { query } from './db/pool';
 import {
+  assignmentValuesDiffer,
+  serializeAssignmentSqlValue,
+} from './db/assignment-payload';
+import {
   buildEvalCatalog,
   resolveEvalCatalogEntry,
   type EvalCatalogEntry,
@@ -82,29 +86,6 @@ const isNetworkFetchError = (error: unknown): boolean => {
   );
 };
 
-const valuesDiffer = (left: unknown, right: unknown): boolean => {
-  const normalize = (value: unknown): unknown => {
-    if (value instanceof Date) return value.toISOString();
-    return value ?? null;
-  };
-
-  const l = normalize(left);
-  const r = normalize(right);
-
-  if (typeof l === 'string' || typeof r === 'string') {
-    return String(l ?? '') !== String(r ?? '');
-  }
-
-  if (typeof l === 'number' || typeof r === 'number') {
-    const ln = Number(l ?? NaN);
-    const rn = Number(r ?? NaN);
-    if (Number.isNaN(ln) && Number.isNaN(rn)) return false;
-    return ln !== rn;
-  }
-
-  return JSON.stringify(l) !== JSON.stringify(r);
-};
-
 const extractColumnNameFromError = (message: string): string => {
   if (!message) return '';
 
@@ -144,23 +125,27 @@ const getAssignmentColumns = async (): Promise<Set<string>> => {
   return columns;
 };
 
-const keepKnownAssignmentColumns = async (payload: JsonRecord): Promise<JsonRecord> => {
+export const keepKnownAssignmentColumns = async (payload: JsonRecord): Promise<JsonRecord> => {
   const known = await getAssignmentColumns();
   if (known.size === 0) return { ...payload };
   return Object.fromEntries(Object.entries(payload).filter(([key]) => known.has(key)));
 };
 
-const updateAssignmentSafe = async (
+export const clearAssignmentColumnsCache = (): void => {
+  assignmentColumnsCache = null;
+};
+
+export const updateAssignmentSafe = async (
   assignmentId: string,
   payload: JsonRecord,
 ): Promise<void> => {
   let draft = await keepKnownAssignmentColumns(payload);
   let attempts = 0;
 
-  while (Object.keys(draft).length > 0 && attempts < 14) {
+  while (Object.keys(draft).length > 0 && attempts < 18) {
     attempts += 1;
     const cols = Object.keys(draft);
-    const vals = Object.values(draft);
+    const vals = cols.map((col) => serializeAssignmentSqlValue(col, draft[col]));
     const setSql = cols.map((c, i) => `"${c}" = $${i + 1}`).join(', ');
     
     const { error } = await query(
@@ -175,6 +160,7 @@ const updateAssignmentSafe = async (
     const missingColumn = isMissingColumn ? extractColumnNameFromError(String(error.message || '')) : '';
     
     if (missingColumn && Object.prototype.hasOwnProperty.call(draft, missingColumn)) {
+      assignmentColumnsCache?.columns.delete(missingColumn);
       delete draft[missingColumn];
       continue;
     }
@@ -188,21 +174,21 @@ const updateAssignmentSafe = async (
   }
 };
 
-const insertAssignmentSafe = async (
+export const insertAssignmentSafe = async (
   payload: JsonRecord,
 ): Promise<void> => {
   let draft = await keepKnownAssignmentColumns(payload);
   let attempts = 0;
 
-  while (Object.keys(draft).length > 0 && attempts < 14) {
+  while (Object.keys(draft).length > 0 && attempts < 18) {
     attempts += 1;
     const cols = Object.keys(draft);
-    const vals = Object.values(draft);
+    const vals = cols.map((col) => serializeAssignmentSqlValue(col, draft[col]));
     const colSql = cols.map(c => `"${c}"`).join(', ');
     const placeholderSql = cols.map((_, i) => `$${i + 1}`).join(', ');
 
     const { error } = await query(
-      `INSERT INTO "Assignment" (${colSql}) VALUES (${placeholderSql})`,
+      `INSERT INTO "Assignment" (${colSql}) VALUES (${placeholderSql}) ON CONFLICT ("id") DO NOTHING`,
       vals
     );
 
@@ -212,6 +198,7 @@ const insertAssignmentSafe = async (
     const missingColumn = isMissingColumn ? extractColumnNameFromError(String(error.message || '')) : '';
 
     if (missingColumn && Object.prototype.hasOwnProperty.call(draft, missingColumn)) {
+      assignmentColumnsCache?.columns.delete(missingColumn);
       delete draft[missingColumn];
       continue;
     }
@@ -231,14 +218,24 @@ const insertAssignmentSafe = async (
 };
 
 function toAssignmentCandidate(entry: EvalCatalogEntry): JsonRecord {
+  const title = cleanString(entry.entryTitle || entry.evalId);
+  const prompt = cleanString(entry.prompt);
+  const description = prompt || cleanString(entry.entryId);
+
   return {
     id: entry.evalId,
+    title,
+    description,
     type: entry.evalType,
     mode: entry.mode,
     points: entry.points,
     prompt: entry.prompt,
     group: entry.group,
-    options: entry.options,
+    options: Array.isArray(entry.options) ? entry.options : [],
+    lessonId: cleanString(entry.entryId),
+    sourcePath: cleanString(entry.sourcePath),
+    noteType: cleanString(entry.noteType),
+    noteTypeLabel: cleanString(entry.noteTypeLabel),
     contentHash: entry.contentHash,
     contentVersion: entry.contentVersion,
     settings: entry.evalSnapshot,
@@ -252,9 +249,13 @@ function buildUpdatePayload(existing: JsonRecord, candidate: JsonRecord): JsonRe
   const keys = Object.keys(candidate);
   
   for (const key of keys) {
-    if (valuesDiffer(existing[key], candidate[key])) {
+    if (assignmentValuesDiffer(existing[key], candidate[key])) {
       update[key] = candidate[key];
     }
+  }
+
+  if (Object.keys(update).length > 0) {
+    update.updatedAt = new Date().toISOString();
   }
   
   return update;

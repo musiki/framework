@@ -1,5 +1,11 @@
 # MEMORY.md — Project Activity Log
 
+<2026-12-21 assignment-migration-and-docker-logs> <br>
+- **Migración de `Assignment`** (`postgres-patches/migrations/20261221133000_assignment_eval_columns.sql`): agrega las columnas del catálogo de evaluaciones (`weight`, `title`, `description`, `type`, `mode`, `points`, `prompt`, `group`, `options` jsonb, `lessonId`, `sourcePath`, `noteType`, `noteTypeLabel`, `contentHash`, `contentVersion`, `settings` jsonb, `updatedAt`) e índice `Assignment_courseId_idx` en `musiki26`, `musiki_hem` y `musiki_staging`.
+- **Serialización `jsonb` y comparación canónica** (`src/lib/db/assignment-payload.ts`, `src/lib/eval-sync.ts`, `src/pages/api/eval/submit.ts`, `src/pages/api/dashboard/agenda.ts`): los arreglos JS (`options`) se serializan a JSON antes de pasarlos a `node-pg` (evita error `22P02` en columnas `jsonb`), la comparación de cambios normaliza el orden de claves de `jsonb` para no disparar `UPDATE` redundantes en cada ciclo de `eval-sync`, y `submit.ts`/`agenda.ts` dejan de tantear columnas inexistentes (`weight`/metadatos) y unifican la forma de `settings` (`evalSnapshot`).
+- **`eval:sync:db`** (`src/scripts/sync-eval-assignment-db.mjs`): escanea tanto `src/content/cursos` como `src/content` (excluyendo `blog/`) para no borrar en cada deploy las ~156 evaluaciones de notas públicas, y nunca elimina filas de `Assignment` que tengan `Submission` asociadas.
+- **VPS / Docker logs**: truncados los logs JSON sin rotación (~28 GB liberados, incluyendo los 27 GB de `authentik-postgresql` y 1,1 GB de `musiki-php`), configurado `/etc/docker/daemon.json` (`max-size: 50m`, `max-file: 3`) y recreado `authentik-postgresql` con `/opt/authentik/compose.yml` alineado al volumen/red reales y límite de log activo.
+
 <2026-11-10 dashboard-tema-cohortes> <br>
 - **Dashboard**: fuera el «Tema global» (SiteThemeSwitch borrado; el default de sitio que ya fijó el admin sigue respetándose vía `/api/site/theme`).
 - **Sol del Header = sol del Ribbon**: mismo ícono y mismo menú de temas, ahora en `src/lib/theme-menu.ts` (`bindThemeMenuButton(btn, 'side' | 'below')`), estilos `.theme-menu*` en `global.css`. Se fue el toggle claro↔oscuro por pares.

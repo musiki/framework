@@ -39,7 +39,9 @@ export function buildTeacherEvalProjection({
         : /-(wordcloud)-/i.test(evalId) ? 'wordcloud'
         : /-(patch[-_]?ai)-/i.test(evalId) ? 'patch_ai'
         : '';
-      const evalType = String(assignment?.evalType || payload?.type || inferredType || '—');
+      const evalType = String(
+        assignment?.type || assignment?.evalType || assignment?.settings?.type || payload?.type || inferredType || '—',
+      );
 
       return {
         id: sub.id,
