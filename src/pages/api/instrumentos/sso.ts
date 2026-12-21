@@ -54,16 +54,17 @@ function filterAllowedInsOrigin(candidateOrigin: string, isDev: boolean, devPort
 
 /**
  * SSO bridge between `musiki.org.ar` (Logto) and `instrumentos.musiki.org.ar`:
- * 1. `GET https://instrumentos.musiki.org.ar/api/instrumentos/sso?action=login&returnTo=/...`
- *    -> redirects to `https://musiki.org.ar/api/instrumentos/sso?action=issue&s=<base64url>`
+ * 1. `GET https://instrumentos.musiki.org.ar/api/instrumentos/sso?op=login&returnTo=/...`
+ *    -> redirects to `https://musiki.org.ar/api/instrumentos/sso?op=issue&s=<base64url>`
  * 2. On `musiki.org.ar`:
  *    - If not logged in -> redirects to `/login?provider=logto&redirect=...`, which immediately launches Musiki's Logto OIDC flow!
- *    - Once logged in -> mints a 90s HMAC ticket and redirects to `https://instrumentos.musiki.org.ar/api/instrumentos/sso?action=callback&ticket=...`
- * 3. On `instrumentos.musiki.org.ar` (`?action=callback&ticket=...`):
+ *    - Once logged in -> mints a 90s HMAC ticket and redirects to `https://instrumentos.musiki.org.ar/api/instrumentos/sso?op=callback&ticket=...`
+ * 3. On `instrumentos.musiki.org.ar` (`?op=callback&ticket=...`):
  *    - Verifies ticket, sets HttpOnly `musiki_ins_sso` cookie, and redirects to `returnTo`.
+ * Note: uses `op=` (NOT `action=`) because Astro reserves `?action=` for Server Actions and returns 404 if unmatched.
  */
 export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
-  const action = String(url.searchParams.get('action') || 'login').trim();
+  const op = String(url.searchParams.get('op') || 'login').trim();
   const requestOrigin = resolveRequestAuthOrigin(request);
   const isDev = isLoopbackOrigin(requestOrigin) || requestOrigin.includes('.localhost');
   const devPort = (() => {
@@ -74,7 +75,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
     }
   })();
 
-  if (action === 'logout') {
+  if (op === 'logout') {
     const returnTo = sanitizeRelativeReturnPath(url.searchParams.get('returnTo'));
     const clearCookie = `${INS_SSO_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isDev ? '' : '; Secure'}`;
     return new Response(null, {
@@ -86,7 +87,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
     });
   }
 
-  if (action === 'callback') {
+  if (op === 'callback') {
     const ticket = String(url.searchParams.get('ticket') || '').trim();
     const verified = verifyInsHandoffTicket(ticket);
     if (!verified) {
@@ -104,7 +105,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
     });
   }
 
-  if (action === 'issue') {
+  if (op === 'issue') {
     const decodedState = decodeSsoState(url.searchParams.get('s'));
     const rawOrigin = decodedState?.origin || String(url.searchParams.get('origin') || '');
     const returnTo = decodedState?.returnTo || sanitizeRelativeReturnPath(url.searchParams.get('returnTo'));
@@ -113,7 +114,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
 
     const session = (locals as unknown as { session?: { user?: { email?: string; name?: string; image?: string } } }).session;
     if (!session?.user?.email) {
-      const selfPath = `/api/instrumentos/sso?action=issue&s=${stateToken}`;
+      const selfPath = `/api/instrumentos/sso?op=issue&s=${stateToken}`;
       return redirect(`/login?provider=logto&redirect=${encodeURIComponent(selfPath)}`, 302);
     }
 
@@ -125,7 +126,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
       },
       returnTo,
     );
-    return redirect(`${allowedOrigin}/api/instrumentos/sso?action=callback&ticket=${encodeURIComponent(ticket)}`, 302);
+    return redirect(`${allowedOrigin}/api/instrumentos/sso?op=callback&ticket=${encodeURIComponent(ticket)}`, 302);
   }
 
   // Default: `login` initiated on `instrumentos.musiki.org.ar`
@@ -133,5 +134,5 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
   const insOrigin = filterAllowedInsOrigin(requestOrigin, isDev, devPort);
   const stateToken = encodeSsoState({ origin: insOrigin, returnTo });
   const musikiBase = isDev ? `http://localhost:${devPort}` : 'https://musiki.org.ar';
-  return redirect(`${musikiBase}/api/instrumentos/sso?action=issue&s=${stateToken}`, 302);
+  return redirect(`${musikiBase}/api/instrumentos/sso?op=issue&s=${stateToken}`, 302);
 };

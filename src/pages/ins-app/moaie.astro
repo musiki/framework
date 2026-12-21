@@ -1,7 +1,8 @@
 ---
 import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
+import MoaieRadarCard from '../../components/instrumentos/MoaieRadarCard.astro';
 import { SOOG_DASHBOARD_LABELS_ES } from '../../lib/instruments/courses.ts';
-import { resolvePortalViewer } from '../../lib/instrumentos-portal/service.ts';
+import { listPublishedProjects, resolvePortalViewer } from '../../lib/instrumentos-portal/service.ts';
 
 export const prerender = false;
 
@@ -14,6 +15,101 @@ const viewer = isIns
       cookieHeader: Astro.request.headers.get('cookie'),
     })
   : null;
+
+const untrefProjects = isIns ? await listPublishedProjects(viewer?.id ?? null) : [];
+
+const MOAIE_AXES_GUIDE = [
+  {
+    code: 'M',
+    soog: '1mat',
+    name: 'Material',
+    accent: '#f59e0b',
+    question: '¿De qué sustancia física, electromagnética o computacional está hecho el medio vibratorio?',
+    criteria: 'Densidad (M.rho), módulo de Young (M.E), impedancia acústica (M.Z), conductividad/piezoelectricidad (M.d33), medio de propagación (aire, sólido, líquido, electromagnético, virtual), fabricación (artesanal, 3D, electrónica, bio) y respuesta temporal (pasivo, activo, 4D/metamaterial).',
+    scale: [
+      { range: '0.0 – 0.3', meaning: 'Materialidad acústica tradicional o desmaterialización pura sin cuerpo resonante físico dedicado.' },
+      { range: '0.4 – 0.6', meaning: 'Hibridación material moderada: voz o cuerpo acústico acoplado a transductores DIY y síntesis en software (p. ej. Calinco 0.58, Con los ojos bien cerrados 0.55).' },
+      { range: '0.7 – 1.0', meaning: 'Alta singularidad o reconfiguración material: objetos hallados/bélicos resignificados con piezo, transductores invertidos o metamateriales (p. ej. Reminiscencias 0.90, CítaraLab 0.82).' },
+    ],
+  },
+  {
+    code: 'O',
+    soog: '2obj',
+    name: 'Objeto',
+    accent: '#38bdf8',
+    question: '¿Qué topología, cadena de señal y régimen de existencia adopta el artefacto?',
+    criteria: 'Código Sachs-Hornbostel (O.sh), familia Mantle Hood (O.fam), topología y modos propios (O.shape, O.modes, inarmonicidad), organización eléctrica (O.elec: 0 ninguna → 1 material → 2 componente pasivo → 3 circuito activo), modularidad, disposición variable y régimen (técnico, ficcional, hiperobjeto).',
+    scale: [
+      { range: '0.0 – 0.3', meaning: 'Objeto acústico unitario, fijo y sin organización eléctrica (O.elec = 0).' },
+      { range: '0.4 – 0.6', meaning: 'Topología modificada o ensamble modular clásico con acoplamiento eléctrico parcial.' },
+      { range: '0.7 – 1.0', meaning: 'Arquitecturas híbridas distribuidas, cadenas audiovisuales multi-nodo, gamestruments o espacios virtuales a escala (p. ej. CítaraLab 0.90, Discófono 0.86, /noclip 0.86).' },
+    ],
+  },
+  {
+    code: 'A',
+    soog: '3agn',
+    name: 'Agente',
+    accent: '#f43f5e',
+    question: '¿Quién o qué excita, decide y negocia la ejecución del instrumento?',
+    criteria: 'Clase de agente (humano, IA, autómata, no-humano), encarnación (física, virtual, distribuida), autonomía (herramienta → reactivo → autónomo → co-constitutivo), adaptatividad (fijo, paramétrico, aprendizaje), etapas delegadas de la cadena de excitación (A.deleg: energía, excitación, modulación, control) y reparto de control (solista, compartido, co-creado, delegado).',
+    scale: [
+      { range: '0.0 – 0.3', meaning: 'Agencia solista humana directa operando una herramienta pasiva sin iniciativa propia.' },
+      { range: '0.4 – 0.6', meaning: 'Agencia humana asistida o reactiva con delegación parcial de energía/modulación.' },
+      { range: '0.7 – 1.0', meaning: 'Agencia colectiva intersubjetiva o co-constitutiva con agentes autónomos (Boids en Calinco 0.88, fantasmas sonoros en /noclip 0.90, motor de reglas Godot en CítaraLab 0.94).' },
+    ],
+  },
+  {
+    code: 'I',
+    soog: '4int',
+    name: 'Interacción',
+    accent: '#10b981',
+    question: '¿Cómo se acoplan gesto, sensado, mapeo, retroalimentación y legibilidad?',
+    criteria: 'Excitación (soplado, percutido, pulsado, feedback, modulado), acoplamiento (directo, mediado, en red, virtual), latencia, bucle recursivo (I → M), sensado multimodal y el perfil de interfaz de 10 heurísticas (affordance, liveness, playability, learnability, situatedness, mediality, mapping, sensorimotor_scheme, ergonomics, expressivity).',
+    scale: [
+      { range: '0.0 – 0.3', meaning: 'Acoplamiento mecánico 1:1 directo, continuo y transparente sin mediación electrónica.' },
+      { range: '0.4 – 0.6', meaning: 'Interacción mediada con mapeo estable y control discreto/mixto.' },
+      { range: '0.7 – 1.0', meaning: 'Acoplamiento complejo, multimodal, recursivo o lúdico-procedural con múltiples grados de libertad (p. ej. CítaraLab 0.96, /noclip 0.85, Calinco 0.84).' },
+    ],
+  },
+  {
+    code: 'E',
+    soog: '5env',
+    name: 'Entorno',
+    accent: '#a855f7',
+    question: '¿Qué rol cumplen el medio acústico, la escala espacial, la red y el contexto cultural?',
+    criteria: 'Sub-registro físico (medio, escala local/sala/distribuido/en red/global, reverberación, nodos, arquitectura espacial) y sub-registro cultural-ecológico (contexto ritual/concierto/instalación/online, función social, telos, huella ecológica y delta de mundo Δ para entornos hiperreales o ficcionales).',
+    scale: [
+      { range: '0.0 – 0.3', meaning: 'Propagación en aire local indiferente a la arquitectura o al contexto escénico.' },
+      { range: '0.4 – 0.6', meaning: 'Dependencia moderada de sala, amplificación estéreo o disposición de cámara.' },
+      { range: '0.7 – 1.0', meaning: 'El espacio físico, proyectado o virtual es parte constitutiva del instrumento y de su escucha situada (p. ej. /noclip 0.98, Reminiscencias 0.92, CítaraLab 0.88).' },
+    ],
+  },
+];
+
+const RELIABILITY_TIERS = [
+  { tier: 'T1', weight: '1.0', source: 'Computado', desc: 'Simulación FEM, análisis modal y descriptores de audio extraídos algorítmicamente (sigma2).' },
+  { tier: 'T2', weight: '0.9', source: 'Medido físicamente', desc: 'Hojas técnicas (datasheet), mediciones de densidad, impedancia, latencia o fuerza en banco.' },
+  { tier: 'T3', weight: '0.6', source: 'Anotado categórico / ordinal', desc: 'Vocabulario cerrado y escalas ordinales declaradas (O.elec, A.aut, E.scale, modos de excitación).' },
+  { tier: 'T4', weight: '0.3', source: 'Juicio escalar anotado', desc: 'Estimaciones perceptivas o heurísticas de interfaz (los 10 ejes de interface_profile y vectores manuales iniciales).' },
+  { tier: 'T5', weight: '0.8', source: 'Derivado del grafo', desc: 'Distancias sobre linajes (derives-from), jerarquías Sachs-Hornbostel y margen de variación material.' },
+];
+
+const META_TAXONOMIES = [
+  { name: 'Sachs-Hornbostel', year: '1914', m: '0.8', o: '0.9', a: '0.1', i: '0.1', e: '0.0', focus: 'Medio físico y árbol jerárquico estático' },
+  { name: 'Tipomorfología (Schaeffer)', year: '1966', m: '0.2', o: '0.6', a: '0.5', i: '0.3', e: '0.3', focus: 'Objeto sonoro perceptual' },
+  { name: 'Organogramas (Mantle Hood)', year: '1982', m: '0.7', o: '0.8', a: '0.5', i: '0.6', e: '0.5', focus: 'Símbolo composicional + escalas de dureza + etnografía' },
+  { name: 'Instrumentalidad (Hardjowirogo)', year: '2017', m: '0.4', o: '0.5', a: '0.8', i: '0.6', e: '0.4', focus: 'Agencia del intérprete' },
+  { name: 'Affordance (Tullberg)', year: '2022', m: '0.3', o: '0.5', a: '0.7', i: '0.8', e: '0.7', focus: 'Interacción ecológica situada' },
+  { name: 'MOAIE / SOOG (este sistema)', year: '2026', m: '0.7', o: '0.7', a: '0.5', i: '0.9', e: '0.7', focus: 'Balance vectorial plano sin eje privilegiado' },
+];
+
+const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = [
+  { key: 'M', color: '#f59e0b' },
+  { key: 'O', color: '#38bdf8' },
+  { key: 'A', color: '#f43f5e' },
+  { key: 'I', color: '#10b981' },
+  { key: 'E', color: '#a855f7' },
+];
 ---
 
 {!isIns ? (
@@ -21,19 +117,20 @@ const viewer = isIns
 ) : (
   <InstrumentosLayout
     title="Grafo y Radar MOAIE"
-    description="Comparador interactivo MOAIE unificando los proyectos de estudiantes con el corpus de organología especulativa SOOG."
+    description="Comparador interactivo MOAIE unificando los proyectos de estudiantes UNTREF con el corpus de organología especulativa SOOG, más guía metodológica de asignación de pesos."
     viewer={viewer}
     currentSection="moaie"
   >
     <div class="ins-container">
       <header style="padding: 1rem 0 1.4rem; border-bottom: 1px solid var(--ins-border); margin-bottom: 1.25rem;">
-        <span class="ins-kicker">Organología Especulativa · Corpus SOOG + Cátedras Instrumento</span>
+        <span class="ins-kicker">Organología Especulativa · Corpus SOOG + Cátedras Instrumento (UNTREF)</span>
         <h1 style="margin: 0.2rem 0 0.4rem; font-size: 2rem;">Explorador y Comparador MOAIE</h1>
-        <p style="margin: 0; color: var(--ins-muted); font-size: 0.92rem; max-width: 780px;">
-          Superponé los vectores MOAIE (Materialidad, Objeto, Agente, Interacción, Entorno) y perfiles de interfaz de las obras-instrumento realizadas en cátedra junto con los instrumentos históricos, contemporáneos y ficcionales de nuestra base de datos.
+        <p style="margin: 0; color: var(--ins-muted); font-size: 0.92rem; max-width: 820px;">
+          Superponé los vectores MOAIE (Material, Objeto, Agente, Interacción, Entorno) y perfiles de interfaz de las obras-instrumento realizadas en cátedra junto con los instrumentos históricos, contemporáneos y ficcionales de nuestra base de datos.
         </p>
       </header>
 
+      <!-- 1. VISOR-GRAFO INTERACTIVO SOOG -->
       <div class="ins-card" style="padding: 1rem; --soog-sidebar-height: 76vh;">
         <soog-dashboard
           mode="full"
@@ -42,8 +139,478 @@ const viewer = isIns
           labels={JSON.stringify(SOOG_DASHBOARD_LABELS_ES)}
         ></soog-dashboard>
       </div>
+
+      <!-- 2. SECCIÓN ESPECIAL: INSTRUMENTOS UNTREF -->
+      <section class="moaie-section" id="instrumentos-untref" aria-labelledby="untref-heading">
+        <header class="moaie-section-header">
+          <div>
+            <span class="ins-kicker">Selección Curatorial · Cátedras Instrumento I &amp; II · Licenciatura en Música</span>
+            <h2 id="untref-heading" class="moaie-section-title">Instrumentos UNTREF ({untrefProjects.length})</h2>
+            <p class="moaie-lead">
+              Clasificación MOAIE inicial de nuestras obras-instrumento seleccionadas en base a los criterios del registro <code class="moaie-code">onto-lab</code> / <code class="moaie-code">SOM-criteria</code>. Cada radar resume el desplazamiento por faceta respecto de la organología acústica tradicional.
+            </p>
+          </div>
+          <a class="ins-btn ins-btn--sm" href="/">← Volver a MODI</a>
+        </header>
+
+        <div class="untref-grid">
+          {untrefProjects.map((proj) => {
+            const topAxes = proj.moaieVector
+              .map((v, i) => ({ axis: AXIS_LABELS[i].key, val: v }))
+              .sort((a, b) => b.val - a.val)
+              .slice(0, 2);
+            return (
+              <article class="ins-card untref-card">
+                <div class="untref-card-top">
+                  <div style="min-width: 0; flex: 1;">
+                    <div class="untref-meta-row">
+                      <span class="ins-pill" style="border-color:rgba(16,185,129,0.45); color:#a7f3d0;">
+                        {proj.courseId.toUpperCase()} · {proj.year}
+                      </span>
+                      {proj.moaieRecursive && (
+                        <span class="ins-pill" style="border-color:rgba(245,158,11,0.45); color:#fde68a;" title="Interacción recursiva (I → M)">
+                          ↻ I → M
+                        </span>
+                      )}
+                    </div>
+                    <h3 class="untref-title">
+                      <a href={`/${proj.slug}`}>{proj.title}</a>
+                    </h3>
+                    <p class="untref-authors">{proj.memberNames.join(' · ')}</p>
+                    {proj.family && <p class="untref-family">{proj.family}</p>}
+                  </div>
+                  <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                </div>
+
+                <div class="untref-vector-strip" aria-label="Vector MOAIE">
+                  {AXIS_LABELS.map((ax, i) => (
+                    <div class="untref-axis-cell" style={`--ax-color:${ax.color};`}>
+                      <span class="untref-axis-key">{ax.key}</span>
+                      <div class="untref-axis-bar">
+                        <span style={`width:${Math.round((proj.moaieVector[i] ?? 0) * 100)}%;`}></span>
+                      </div>
+                      <span class="untref-axis-val">{(proj.moaieVector[i] ?? 0).toFixed(2)}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div class="untref-card-footer">
+                  <span class="untref-dominant">
+                    Ejes dominantes: <strong>{topAxes.map((t) => `${t.axis} (${t.val.toFixed(2)})`).join(' · ')}</strong>
+                  </span>
+                  <a class="ins-btn ins-btn--sm" href={`/${proj.slug}`}>Abrir ficha →</a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- 3. GUÍA METODOLÓGICA MOAIE (onto-lab / SOM) -->
+      <section class="moaie-section" id="metodologia-moaie" aria-labelledby="metodo-heading">
+        <header class="moaie-section-header">
+          <div>
+            <span class="ins-kicker">Onto-Lab · SOM (Speculative Organological Model) · Documentación</span>
+            <h2 id="metodo-heading" class="moaie-section-title">Cómo funciona MOAIE y el significado de la asignación de pesos</h2>
+          </div>
+        </header>
+
+        <div class="moaie-intro-grid">
+          <div class="ins-card moaie-prose-card">
+            <h3>1. Cinco facetas en ontología plana (no un árbol estático)</h3>
+            <p>
+              A diferencia de las clasificaciones jerárquicas clásicas en forma de árbol (como Sachs-Hornbostel, centrada en el cuerpo vibrante), <strong>MOAIE</strong> modela cada instrumento como una tupla de cinco facetas co-constitutivas:
+              <code class="moaie-code">I = (M, O, A, I, E)</code> — <em>Material</em> (<code class="moaie-code">1mat</code>), <em>Objeto</em> (<code class="moaie-code">2obj</code>), <em>Agente</em> (<code class="moaie-code">3agn</code>), <em>Interacción</em> (<code class="moaie-code">4int</code>) y <em>Entorno</em> (<code class="moaie-code">5env</code>).
+            </p>
+            <p>
+              Ninguna faceta ocupa un lugar privilegiado a priori: el sistema sustituye el árbol taxonómico por un <strong>grafo de circuitos y retroalimentaciones</strong> (inspirado en la ontografía, la ontología plana y los organogramas composicionales de Mantle Hood). La función acústica o expresiva emerge en la interfaz entre facetas y se registra en nodos transversales de <em>Principios de Función</em> (<code class="moaie-code">0pri</code>). Cuando la interacción modifica o realimenta el comportamiento del material o del sistema en tiempo real, el instrumento se marca como <strong>recursivo</strong> (<code class="moaie-code">R(I): I → M</code>).
+            </p>
+          </div>
+
+          <div class="ins-card moaie-prose-card">
+            <h3>2. Tres capas rigurosas y qué mide realmente el vector [0..1]⁵</h3>
+            <p>
+              El modelo opera en tres capas con igual peso ontológico: <strong>acústica</strong> (medible/simulable por FEM o DSP), <strong>ontológica</strong> (relaciones en el grafo y lógica de agencias) y <strong>ficcional / hiperreal</strong> (diseños especulativos que declaran un cambio explícito de reglas del mundo <code class="moaie-code">Δ</code>).
+            </p>
+            <p>
+              ¿Qué significa el número entre <strong>0.0 y 1.0</strong> en cada eje del radar? En la formalización de <code class="moaie-code">onto-lab</code> y <code class="moaie-code">SOM-criteria</code>, cada instrumento se describe primero como un <strong>registro de criterios tipados + conexiones de grafo</strong>. Sobre ese registro se calcula una <strong>distancia mixta tipo Gower</strong> (<code class="moaie-code">d(x, y)</code>) ponderada por confiabilidad. El vector MOAIE de cinco números es un <strong>resumen derivado de novedad o desplazamiento por faceta</strong> (<code class="moaie-code">n_f(x) = d_f(x, nn_f(x))</code>) respecto de un instrumento tradicional de referencia: cuanto más cerca de <strong>1.0</strong>, mayor es el apartamiento, hibridación, autonomía o protagonismo de esa faceta en la obra.
+            </p>
+          </div>
+        </div>
+
+        <!-- Desglose de asignación de pesos por categoría -->
+        <h3 class="moaie-subhead">3. Criterios y escala de asignación de peso por categoría</h3>
+        <div class="moaie-axes-grid">
+          {MOAIE_AXES_GUIDE.map((axis) => (
+            <article class="ins-card moaie-axis-card" style={`--axis-accent:${axis.accent};`}>
+              <div class="moaie-axis-head">
+                <span class="moaie-axis-badge">{axis.code}</span>
+                <div>
+                  <h4>{axis.name}</h4>
+                  <span class="moaie-axis-soog">Código SOOG: {axis.soog}</span>
+                </div>
+              </div>
+              <p class="moaie-axis-q">{axis.question}</p>
+              <p class="moaie-axis-criteria"><strong>Criterios clave:</strong> {axis.criteria}</p>
+              <ul class="moaie-scale-list">
+                {axis.scale.map((s) => (
+                  <li>
+                    <span class="moaie-scale-range">{s.range}</span>
+                    <span>{s.meaning}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+
+        <!-- Tiers de confiabilidad + Meta-OPS -->
+        <div class="moaie-bottom-grid">
+          <div class="ins-card moaie-prose-card">
+            <h3>4. Niveles de confiabilidad (Tiers T1–T5) y pesos en la distancia</h3>
+            <p>
+              No todos los datos tienen el mismo grado de anclaje empírico. En el cálculo de distancia de Gower, el modelo asigna un <strong>peso por defecto <code class="moaie-code">w_k</code></strong> según el origen del criterio (y omite criterios no observados bajo regla de <em>mundo abierto</em>, sin penalizar lo ausente):
+            </p>
+            <div class="moaie-table-wrap">
+              <table class="moaie-table">
+                <thead>
+                  <tr>
+                    <th>Tier</th>
+                    <th>Peso w_k</th>
+                    <th>Fuente</th>
+                    <th>Alcance</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RELIABILITY_TIERS.map((t) => (
+                    <tr>
+                      <td><strong>{t.tier}</strong></td>
+                      <td><code>{t.weight}</code></td>
+                      <td>{t.source}</td>
+                      <td>{t.desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style="margin-top:0.8rem; font-size:0.82rem; color:var(--ins-muted);">
+              Nota metodológica: los 10 ejes del <strong>perfil de interfaz</strong> (<em>affordance, liveness, playability, learnability, situatedness, mediality, mapping, sensorimotor_scheme, ergonomics, expressivity</em>) y las puntuaciones cargadas manualmente en cátedra corresponden al nivel <strong>T4</strong>: funcionan como brújula comparativa inicial y se refinan colectivamente por consenso de pares y mediciones T1–T3.
+            </p>
+          </div>
+
+          <div class="ins-card moaie-prose-card">
+            <h3>5. Meta-OPS: taxonomía de taxonomías</h3>
+            <p>
+              Desde el nivel <strong>onto-lab</strong>, todo sistema de clasificación es en sí mismo una decisión de diseño con supuestos históricos y políticos —y puede ser medido con su propio <em>meta-vector MOAIE</em> según qué facetas privilegia:
+            </p>
+            <div class="moaie-table-wrap">
+              <table class="moaie-table">
+                <thead>
+                  <tr>
+                    <th>Sistema</th>
+                    <th>M</th>
+                    <th>O</th>
+                    <th>A</th>
+                    <th>I</th>
+                    <th>E</th>
+                    <th>Criterio primario</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {META_TAXONOMIES.map((row) => (
+                    <tr class={row.name.startsWith('MOAIE') ? 'is-highlight' : undefined}>
+                      <td><strong>{row.name}</strong> <span style="color:var(--ins-faint);">({row.year})</span></td>
+                      <td><code>{row.m}</code></td>
+                      <td><code>{row.o}</code></td>
+                      <td><code>{row.a}</code></td>
+                      <td><code>{row.i}</code></td>
+                      <td><code>{row.e}</code></td>
+                      <td>{row.focus}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style="margin-top:0.8rem; font-size:0.82rem; color:var(--ins-muted);">
+              Los pesos entre facetas (<code class="moaie-code">ω_f</code>) son iguales por defecto, pero el modelo los mantiene explícitos y ajustables: cambiar qué faceta pesa más equivale a generar otra organología posible.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
 
     <script type="module" src="/vendor/soog-dashboard/soog-dashboard.js" is:inline></script>
+
+    <style>
+      .moaie-section {
+        margin-top: 2.75rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--ins-border);
+      }
+      .moaie-section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.35rem;
+      }
+      .moaie-section-title {
+        margin: 0.2rem 0 0.35rem;
+        font-size: 1.65rem;
+      }
+      .moaie-lead {
+        margin: 0;
+        color: var(--ins-muted);
+        font-size: 0.9rem;
+        max-width: 780px;
+      }
+      .moaie-subhead {
+        margin: 2rem 0 1rem;
+        font-size: 1.18rem;
+      }
+      .moaie-code {
+        font-family: var(--ins-font-mono);
+        font-size: 0.82em;
+        padding: 0.1rem 0.35rem;
+        border-radius: 5px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #a7f3d0;
+      }
+
+      /* ── UNTREF Special Section Grid ──────────────────────────────── */
+      .untref-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+        gap: 1.1rem;
+      }
+      .untref-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.95rem;
+        border-top: 2px solid rgba(16, 185, 129, 0.45);
+      }
+      .untref-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.85rem;
+      }
+      .untref-meta-row {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.45rem;
+      }
+      .untref-title {
+        margin: 0;
+        font-size: 1.2rem;
+      }
+      .untref-title a {
+        text-decoration: none;
+      }
+      .untref-title a:hover {
+        color: var(--ins-accent);
+      }
+      .untref-authors {
+        margin: 0.25rem 0 0;
+        font-size: 0.78rem;
+        color: var(--ins-muted);
+      }
+      .untref-family {
+        margin: 0.25rem 0 0;
+        font-size: 0.75rem;
+        color: var(--ins-faint);
+      }
+      .untref-vector-strip {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 0.45rem;
+        padding: 0.65rem 0.7rem;
+        border-radius: 10px;
+        background: rgba(0, 0, 0, 0.28);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .untref-axis-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.28rem;
+      }
+      .untref-axis-key {
+        font-family: var(--ins-font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--ax-color);
+      }
+      .untref-axis-bar {
+        width: 100%;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.09);
+        overflow: hidden;
+      }
+      .untref-axis-bar span {
+        display: block;
+        height: 100%;
+        background: var(--ax-color);
+        border-radius: 999px;
+      }
+      .untref-axis-val {
+        font-family: var(--ins-font-mono);
+        font-size: 0.7rem;
+        color: var(--ins-fg);
+      }
+      .untref-card-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: auto;
+        padding-top: 0.65rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .untref-dominant {
+        font-size: 0.76rem;
+        color: var(--ins-muted);
+      }
+
+      /* ── Methodology Cards & Tables ───────────────────────────────── */
+      .moaie-intro-grid,
+      .moaie-bottom-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 1.1rem;
+      }
+      .moaie-bottom-grid {
+        margin-top: 1.5rem;
+      }
+      .moaie-prose-card h3 {
+        margin: 0 0 0.65rem;
+        font-size: 1.05rem;
+        color: #fff;
+      }
+      .moaie-prose-card p {
+        margin: 0 0 0.75rem;
+        font-size: 0.87rem;
+        color: #d1d5db;
+        line-height: 1.62;
+      }
+      .moaie-prose-card p:last-child {
+        margin-bottom: 0;
+      }
+
+      .moaie-axes-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1rem;
+      }
+      .moaie-axis-card {
+        border-top: 3px solid var(--axis-accent);
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+      .moaie-axis-head {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .moaie-axis-badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: grid;
+        place-items: center;
+        font-family: var(--ins-font-mono);
+        font-size: 1.1rem;
+        font-weight: 800;
+        color: #07080b;
+        background: var(--axis-accent);
+        flex-shrink: 0;
+      }
+      .moaie-axis-head h4 {
+        margin: 0;
+        font-size: 1.08rem;
+      }
+      .moaie-axis-soog {
+        font-family: var(--ins-font-mono);
+        font-size: 0.7rem;
+        color: var(--ins-muted);
+      }
+      .moaie-axis-q {
+        margin: 0;
+        font-size: 0.86rem;
+        color: #f3f4f6;
+        font-weight: 500;
+      }
+      .moaie-axis-criteria {
+        margin: 0;
+        font-size: 0.8rem;
+        color: var(--ins-muted);
+        line-height: 1.5;
+      }
+      .moaie-scale-list {
+        list-style: none;
+        padding: 0.65rem 0 0;
+        margin: auto 0 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        font-size: 0.79rem;
+        color: #d1d5db;
+      }
+      .moaie-scale-list li {
+        display: grid;
+        grid-template-columns: 70px 1fr;
+        gap: 0.55rem;
+        align-items: baseline;
+      }
+      .moaie-scale-range {
+        font-family: var(--ins-font-mono);
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--axis-accent);
+      }
+
+      .moaie-table-wrap {
+        overflow-x: auto;
+        margin-top: 0.5rem;
+      }
+      .moaie-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+      }
+      .moaie-table th,
+      .moaie-table td {
+        text-align: left;
+        padding: 0.45rem 0.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        vertical-align: top;
+      }
+      .moaie-table th {
+        font-family: var(--ins-font-mono);
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--ins-muted);
+      }
+      .moaie-table code {
+        font-family: var(--ins-font-mono);
+        color: #a7f3d0;
+      }
+      .moaie-table tr.is-highlight td {
+        background: rgba(16, 185, 129, 0.09);
+      }
+
+      @media (max-width: 640px) {
+        .untref-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
   </InstrumentosLayout>
 )}

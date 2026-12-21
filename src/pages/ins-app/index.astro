@@ -118,12 +118,19 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
       )}
     </section>
 
-    <!-- 2. GALLERY DESLIZANDO + VITRINA FILTRABLE -->
+    <!-- 2. GALLERY DESLIZANDO + MODI FILTRABLE -->
     <div class="ins-content-layer" id="gallery">
       <div class="ins-container">
         <header class="ins-section-header">
           <div>
-            <span class="ins-kicker">Vitrina de Cátedras · Instrumento I &amp; II</span>
+            <span
+              class="ins-kicker ins-tooltip-trigger"
+              title="Muestra de obras destacadas de Instrumentos"
+              data-tooltip="Muestra de obras destacadas de Instrumentos"
+              style="cursor:help;"
+            >
+              MODI · Muestra de obras destacadas de Instrumentos · UNTREF
+            </span>
             <h2 class="ins-section-title">Galería de Obras-Instrumento</h2>
           </div>
           <div class="ins-slider-nav">

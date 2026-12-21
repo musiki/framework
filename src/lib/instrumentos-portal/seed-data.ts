@@ -7,7 +7,8 @@ import type {
 } from './types.ts';
 import type { MoaieAxis } from '../instruments/projection.ts';
 
-const R2_SEED_BASE = 'https://pub-12ce3d72509b4cb0b5ee1cfa5fd46d20.r2.dev/instrumentos/2026';
+const R2_ROOT = 'https://pub-12ce3d72509b4cb0b5ee1cfa5fd46d20.r2.dev/instrumentos';
+const R2_SEED_BASE = `${R2_ROOT}/2026`;
 
 export type SeedEthicsTag = {
   slug: string;
@@ -136,6 +137,19 @@ export const SEED_ETHICS_TAGS: SeedEthicsTag[] = [
     ],
     obsidianPath: 'public/etica/embebido-sensores.md',
   },
+  {
+    slug: 'sintesis-algoritmica',
+    dimension: 'disposicion_material',
+    label: 'síntesis algorítmica / software',
+    shortDef: 'Entornos de programación DSP o motores web (Pure Data, Max/MSP, GEM, Mozilla Hubs) como materia vibratoria y espacial.',
+    definitionMd:
+      'El código en tiempo real, los patches de audio/video y los motores 3D actúan como sustancia constructiva primaria: definen osciladores, agentes emergentes (Boids), filtros y geometrías acústicas virtuales con la misma agencia material que la madera o el metal.',
+    exampleText: 'Patch de Pure Data + GEM con 4 Boids en Calinco (2015) o arquitectura 3D espacializada en Mozilla Hubs en /noclip (2020).',
+    links: [
+      { label: 'Pure Data (Pd)', url: 'https://puredata.info/', kind: 'reference' },
+    ],
+    obsidianPath: 'public/etica/sintesis-algoritmica.md',
+  },
 
   // ── 2. MODO DE MEDIACIÓN ─────────────────────────────────────────────
   {
@@ -243,6 +257,30 @@ export const SEED_ETHICS_TAGS: SeedEthicsTag[] = [
     ],
     obsidianPath: 'public/etica/gamestrument.md',
   },
+  {
+    slug: 'voz-extendida',
+    dimension: 'modo_mediacion',
+    label: 'voz extendida / transducción vocal',
+    shortDef: 'La voz humana operada como señal de control, excitador o materia transducida mediante micrófonos DIY y DSP.',
+    definitionMd:
+      'Desplaza la emisión vocal de su rol lírico o semántico habitual para acoplarla directamente a detectores de altura/envolvente (`fiddle~`, `env~`), micrófonos electret construidos en clase o cadenas de procesamiento colectivo en tiempo real.',
+    exampleText: 'Tres cantantes emitiendo una "A" sinusoidal para fundirse como un Boid más en Calinco (2015), o cuarteto alternando habla narrativa, acento silábico y canto canónico en Con los ojos bien cerrados (2015).',
+    links: [],
+    obsidianPath: 'public/etica/voz-extendida.md',
+  },
+  {
+    slug: 'agentes-autonomos',
+    dimension: 'modo_mediacion',
+    label: 'agentes autónomos / enjambre',
+    shortDef: 'Entidades algorítmicas (Boids, fantasmas sonoros, autómatas) que exhiben comportamiento propio y negocian la agencia con el intérprete.',
+    definitionMd:
+      'Introduce procesos con iniciativa o aleatoriedad controlada que no obedecen linealmente al gesto humano: el ejecutante atrae, repele, habilita o sigue a agentes sintéticos cuya conducta colectiva genera resultados emergentes.',
+    exampleText: 'Bandada de 4 Boids en Calinco (Emanuel Juliá, 2015) o fantasmas sonoros con coreografía autónoma en /noclip (Lautaro Lovotti, 2020).',
+    links: [
+      { label: 'Craig Reynolds (1987) — Boids', url: 'https://www.red3d.com/cwr/boids/', kind: 'reference' },
+    ],
+    obsidianPath: 'public/etica/agentes-autonomos.md',
+  },
 
   // ── 3. MAPA DE MEDIACIÓN ─────────────────────────────────────────────
   {
@@ -300,6 +338,19 @@ export const SEED_ETHICS_TAGS: SeedEthicsTag[] = [
     links: [],
     obsidianPath: 'public/etica/red-osc-midi.md',
   },
+  {
+    slug: 'espacio-virtual',
+    dimension: 'mapa_mediacion',
+    label: 'entorno virtual navegable',
+    shortDef: 'Arquitectura digital 3D (WebXR / Mozilla Hubs) donde la posición y trayectoria del oyente-avatar conforman el mapa de mezcla.',
+    definitionMd:
+      'Desplaza la sala de conciertos hacia un espacio virtual multiusuario o inmersivo: la geometría del lugar, las distancias relativas y el desplazamiento libre del espectador reemplazan la consola frontal fija.',
+    exampleText: 'Réplica digital a escala de la casa del compositor en Mozilla Hubs recorrida en primera persona (/noclip, 2020).',
+    links: [
+      { label: '/noclip (YouTube)', url: 'https://youtu.be/mvy89-0JoNE', kind: 'youtube' },
+    ],
+    obsidianPath: 'public/etica/espacio-virtual.md',
+  },
 
   // ── 4. TELEOLOGÍA ────────────────────────────────────────────────────
   {
@@ -349,6 +400,17 @@ export const SEED_ETHICS_TAGS: SeedEthicsTag[] = [
     exampleText: 'CítaraLab pregunta explícitamente hasta qué punto son propias las elecciones musicales cuando un sistema externo dicta las misiones para sobrevivir la partida.',
     links: [],
     obsidianPath: 'public/etica/critica-de-agencia.md',
+  },
+  {
+    slug: 'escucha-situada',
+    dimension: 'teleologia',
+    label: 'escucha situada / espacial',
+    shortDef: 'El telos prioriza la experiencia perceptiva situada: recorrer un entorno, habitar la incertidumbre y co-componer desde la posición de escucha.',
+    definitionMd:
+      'Sitúa la finalidad del instrumento en la relación ecológica entre cuerpo, arquitectura (física o virtual) y atención: cada oyente construye una versión irrepetible de la obra según su plan de permanencia o deriva.',
+    exampleText: 'Elegir quedarse estático en un ambiente, seguir a un fantasma sonoro o vagar improvisativamente por la casa virtual de /noclip (2020).',
+    links: [],
+    obsidianPath: 'public/etica/escucha-situada.md',
   },
 ];
 
@@ -647,6 +709,271 @@ export const SEED_PROJECTS: SeedInstrumentProject[] = [
       'La cítara de 15 cuerdas conserva una afinación inestable no temperada producto de su desgaste histórico. El detector de envolvente en Max/MSP discrimina dos umbrales dinámicos (3,5% ataque normal, 15% ataque fuerte), permitiendo intercalar fricciones suaves sobre la tapa armónica por debajo del umbral sin disparar eventos lógicos en Godot, mientras 6 cadenas DSP se acoplan 1:1 a shaders visuales vía Spout.',
     aiAttribution:
       'Revisión de redacción, planeamiento de factibilidad, programación integral del videojuego en Godot, asistencia amplia en patches de Max/MSP y edición de imágenes mediante ChatGPT (modelos GPT-6 razonamiento Alta y GPT-6.2 Work Sol Medio, última consulta 12/12/2026).',
+    featured: true,
+    status: 'published',
+  },
+  {
+    slug: 'noclip',
+    title: '/noclip',
+    workTitle: '/noclip',
+    aliases: ['noclip', 'NOCLIP'],
+    synopsis:
+      'Obra-instrumento multimodal en Mozilla Hubs ambientada en una réplica digital a escala de la casa del compositor durante el aislamiento: fantasmas sonoros coreografían rutinas domésticas y cada espectador compone su mezcla al recorrer o habitar el espacio.',
+    description:
+      '/noclip es una obra multimodal basada en la plataforma Mozilla Hubs, creada por Lautaro Lovotti en 2020 en la cátedra Instrumento 2 (UNTREF). Se desarrolla dentro de una réplica digital a escala de la casa del compositor, espacio que tomó protagonismo como escenario de su rutina y vida diaria durante los períodos de aislamiento.\n\nDentro de esta casa, fantasmas sonoros reinterpretan sus rutinas y se mueven en una coreografía coordinada. Recorren el espacio transfigurado y proponen diversos paisajes sonoros dependiendo de la posición de les espectadores. Para su recorrido, se recomienda elegir de antemano un plan: quedarse estático en un ambiente y escuchar la obra desenvolverse alrededor, tratar de seguir a alguno de estos fantasmas en su recorrido, o simplemente vagar de forma improvisativa, escuchando las configuraciones sonoras emergentes.',
+    courseId: 'i2',
+    year: 2020,
+    cohortGroup: 'UNTREF 2020',
+    family: 'Instrumento arquitectónico virtual / Entorno inmersivo WebXR',
+    sachsHornbostel: '53 — Sistema electroacústico virtual espacializado en entorno 3D navegable (WebXR / Mozilla Hubs)',
+    teachers: ['Luciano Azzigotti'],
+    memberNames: ['Lautaro Lovotti'],
+    heroImageUrl: `${R2_ROOT}/2020/lovotti-noclip/poster.jpg`,
+    heroVideoUrl: '',
+    obraVideoUrl: 'https://youtu.be/mvy89-0JoNE',
+    coloquioVideoUrl: '',
+    gallery: [
+      {
+        url: `${R2_ROOT}/2020/lovotti-noclip/poster.jpg`,
+        type: 'image',
+        caption: 'Interior de la réplica digital a escala de la casa del compositor en Mozilla Hubs (/noclip, 2020).',
+      },
+    ],
+    proyectoPdfUrl: '',
+    partituraPdfUrl: '',
+    vlogUrl: '',
+    repoUrl: '',
+    links: [
+      { label: 'Registro audiovisual de /noclip (YouTube)', url: 'https://youtu.be/mvy89-0JoNE', kind: 'youtube' },
+    ],
+    ethics: {
+      disposicion_material:
+        'Arquitectura digital 3D a escala real modelada a partir de la vivienda del compositor y desplegada sobre Mozilla Hubs (WebXR + motor de audio espacial WebAudio). No depende de un resonador acústico físico dedicado, sino de mallas geométricas, fuentes sonoras móviles espacializadas ("fantasmas sonoros") y el dispositivo de escucha/navegación de cada visitante.',
+      modo_mediacion:
+        'Mediación intangible y recíproca: los fantasmas sonoros ejecutan una coreografía temporal autónoma, pero el espectador actúa como intérprete espacial al decidir su punto de escucha o desplazamiento (estático, persecución o deriva improvisativa). La distancia y orientación en el espacio 3D modulan continuamente la mezcla binaural.',
+      mapa_mediacion:
+        'Conecta la tradición de la instalación sonora espacializada y el paisaje sonoro doméstico con las plataformas sociales WebXR (Mozilla Hubs) y la mecánica de navegación libre en videojuegos ("noclip"). Surge en el umbral histórico del aislamiento de 2020, trasladando la escena de concierto al interior doméstico virtualizado.',
+      teleologia:
+        'Transformar la rutina del encierro en una topografía de escucha situada y polifónica: disolver la frontalidad entre escenario y audiencia para que cada recorrido genere una versión irrepetible de la obra.',
+    },
+    tagAssignments: [
+      { slug: 'sintesis-algoritmica', dimension: 'disposicion_material', justification: 'Motor WebXR y audio espacial binaural de Mozilla Hubs como soporte constructivo principal.' },
+      { slug: 'no-teclado', dimension: 'disposicion_material', justification: 'La interfaz es la propia planta arquitectónica 3D navegable en primera persona.' },
+      { slug: 'intangible', dimension: 'modo_mediacion', justification: 'Interacción puramente espacial y virtual sin resistencia mecánica acústica directa.' },
+      { slug: 'agentes-autonomos', dimension: 'modo_mediacion', justification: 'Fantasmas sonoros que recorren la casa siguiendo una coreografía coordinada propia.' },
+      { slug: 'danza-de-agencia', dimension: 'modo_mediacion', justification: 'La mezcla emerge de la negociación entre el trayecto de los fantasmas y el plan de recorrido del oyente.' },
+      { slug: 'espacio-virtual', dimension: 'mapa_mediacion', justification: 'Réplica digital a escala de la casa del compositor habitada en tiempo real en Mozilla Hubs.' },
+      { slug: 'escucha-situada', dimension: 'teleologia', justification: 'Propone tres planes de escucha situada (estático, seguimiento o deriva improvisativa).' },
+    ],
+    moaieVector: [0.42, 0.86, 0.9, 0.85, 0.98],
+    moaieText: {
+      M: 'Mallas 3D arquitectónicas, fuentes de audio espacializado (WebAudio binaural), señales digitales de rutinas domésticas y navegador WebXR.',
+      O: 'Réplica digital a escala de la vivienda del compositor en Mozilla Hubs operando como instrumento-arquitectura multimodal.',
+      A: 'Fantasmas sonoros autónomos con coreografía coordinada en co-agencia con les espectadores-navegantes que recorren la escena.',
+      I: 'Desplazamiento en primera persona (permanencia estática, seguimiento de un fantasma o deriva libre) que reconfigura distancias, atenuaciones y superposiciones sonoras en tiempo real.',
+      E: 'Entorno virtual 3D en red (Mozilla Hubs) surgido del aislamiento doméstico de 2020; la espacialidad virtual constituye la dimensión primaria del instrumento (E = 0.98).',
+    },
+    moaieRecursive: true,
+    interfaceProfile: {
+      affordance: 0.82,
+      liveness: 0.78,
+      playability: 0.84,
+      learnability: 0.88,
+      situatedness: 0.98,
+      mediality: 0.95,
+      mapping: 0.82,
+      sensorimotor_scheme: 0.74,
+      ergonomics: 0.86,
+      expressivity: 0.84,
+    },
+    acousticContent:
+      'La espacialización binaural en Mozilla Hubs modela atenuación por distancia y direccionalidad en tiempo real entre las trayectorias móviles de los fantasmas sonoros y el avatar del oyente, generando una acústica virtual emergente sin reverberador físico fijo.',
+    aiAttribution: '',
+    featured: true,
+    status: 'published',
+  },
+  {
+    slug: 'calinco',
+    title: 'Calinco',
+    workTitle: 'Calinco · Obra 1',
+    aliases: ['Obra 1', 'Calinco [2015]'],
+    synopsis:
+      'Instrumento algorítmico-vocal en Pure Data + GEM para tres cantantes ("calinquistas") y bandada de Boids: la voz entonada como sinusoide pura, un micrófono DIY con potenciómetro y un micrófono de contacto negocian atracción, caos y libertad con cuatro agentes autónomos.',
+    description:
+      'Calinco [2015] es un instrumento electroacústico-algorítmico y pieza musical ("Obra 1") de Emanuel Juliá para tres cantantes y electrónica en tiempo real, estrenado en Instrumento 2 [Voz y Tecnologías] (Licenciatura en Música, UNTREF, cátedra Azzigotti | Crespo) e interpretado por Luciano Pelizza, Sebastián Navarro y Emanuel Juliá.\n\nSu núcleo en Pure Data (`calinco.pd`, con el subpatch `pd escuchar` basado en `fiddle~` y `env~` más visualización en GEM) articula una bandada de cuatro Boids bajo la consigna *"del Caos a la Libertad, de la Individualidad al Control"*. Cada cantante ("calinquista") entona una vocal "A" sin vibrato —pareciéndose a una sinusoide para fundirse como *"un Boid más"*— mientras regula la intensidad con el potenciómetro del micrófono construido en clase y activa/desactiva Boids con la otra mano siguiendo una partitura cronométrica de ejecución en tres niveles.',
+    courseId: 'i2',
+    year: 2015,
+    cohortGroup: 'I2 2015',
+    family: 'Instrumento algorítmico-vocal / Enjambre Boids en Pure Data + GEM',
+    sachsHornbostel: '53 — Instrumento electroacústico híbrido voz-software con transductores DIY y síntesis por agentes autónomos',
+    teachers: ['Luciano Azzigotti', 'Agustina Crespo'],
+    memberNames: ['Emanuel Juliá', 'Luciano Pelizza', 'Sebastián Navarro'],
+    heroImageUrl: `${R2_ROOT}/2015/julia-calinco/poster.jpg`,
+    heroVideoUrl: `${R2_ROOT}/2015/julia-calinco/hero-loop.mp4`,
+    obraVideoUrl: 'https://youtu.be/wT0P8gFgsNQ',
+    coloquioVideoUrl: '',
+    gallery: [
+      {
+        url: `${R2_ROOT}/2015/julia-calinco/poster.jpg`,
+        type: 'image',
+        caption: 'Estreno en vivo de Calinco (2015): Luciano Pelizza, Sebastián Navarro y Emanuel Juliá con micrófonos DIY y netbooks.',
+      },
+      {
+        url: `${R2_ROOT}/2015/julia-calinco/patch-calinco.jpg`,
+        type: 'image',
+        caption: 'Interfaz proyectada del patch calinco.pd en Pure Data ("Un caos producido por libertades individuales, pero controlado").',
+      },
+      {
+        url: `${R2_ROOT}/2015/julia-calinco/partitura-calinco.jpg`,
+        type: 'image',
+        caption: 'Partitura de ejecución cronométrica en 3 niveles: activación de Boids (0–5), barras de intensidad y contorno tonal continuo.',
+      },
+    ],
+    proyectoPdfUrl: `${R2_ROOT}/2015/julia-calinco/partitura-y-anotaciones.pdf`,
+    partituraPdfUrl: `${R2_ROOT}/2015/julia-calinco/partitura-y-anotaciones.pdf`,
+    vlogUrl: '',
+    repoUrl: `${R2_ROOT}/2015/julia-calinco/calinco.pd`,
+    links: [
+      { label: 'Obra: Calinco [2015] en YouTube', url: 'https://youtu.be/wT0P8gFgsNQ', kind: 'youtube' },
+      { label: 'Hoja de anotaciones y partitura (PDF)', url: `${R2_ROOT}/2015/julia-calinco/partitura-y-anotaciones.pdf`, kind: 'pdf' },
+      { label: 'Patch Pure Data (calinco.pd)', url: `${R2_ROOT}/2015/julia-calinco/calinco.pd`, kind: 'patch' },
+    ],
+    ethics: {
+      disposicion_material:
+        'Tres puestos acoplados compuestos por voz humana, micrófono electret con potenciómetro de ganancia construido en clase, micrófono de contacto para disparar activación de Boids, interfaz USB de 3 entradas, computadora corriendo Pure Data (`calinco.pd` con `fiddle~`, `env~` y GEM), sistema estéreo y proyector.',
+      modo_mediacion:
+        'Danza de agencia explícita entre el "calinquista" y los 4 Boids: la partitura es de ejecución y no de representación debido al alto grado de aleatoriedad del enjambre. Se pide cantar sin expresión ni vibrato (sílaba "A" sinusoidal) y variar la intensidad desde el potenciómetro para que la voz no domine a los Boids, generando una virtualidad donde resulta indistinguible si suena voz o sinusoide.',
+      mapa_mediacion:
+        'Articula pedagogía de luthería electrónica DIY (micrófonos con consola/potenciómetro construidos en Instrumento 2), síntesis de vida artificial (algoritmo de Boids de Craig Reynolds en Pure Data + GEM) y notación de acción cronométrica en bloques de 30 segundos.',
+      teleologia:
+        'Explorar el equilibrio entre caos, libertad individual y control colectivo: evitar el dominio soberano del solista sobre el sistema electrónico para que la voz humana se integre horizontalmente como un Boid más dentro del enjambre sonoro.',
+    },
+    tagAssignments: [
+      { slug: 'sintesis-algoritmica', dimension: 'disposicion_material', justification: 'Patch en Pure Data + GEM con subpatch pd escuchar (fiddle~/env~) y 4 agentes Boids.' },
+      { slug: 'piezoelectrico', dimension: 'disposicion_material', justification: 'Micrófono de contacto accionado con una mano para disparar la entrada y salida de Boids.' },
+      { slug: 'no-teclado', dimension: 'disposicion_material', justification: 'Control vocal continuo + potenciómetro de ganancia DIY + micrófono de contacto y disparadores discretos.' },
+      { slug: 'voz-extendida', dimension: 'modo_mediacion', justification: 'Canto sinusoidal neutro ("A") sin vibrato para operar como señal de control y fundirse con el timbre electrónico.' },
+      { slug: 'agentes-autonomos', dimension: 'modo_mediacion', justification: 'Cuatro Boids con comportamiento emergente y alto grado de aleatoriedad.' },
+      { slug: 'danza-de-agencia', dimension: 'modo_mediacion', justification: 'Control como fuerza de atracción que no priva a los Boids de su libertad ni los independiza.' },
+      { slug: 'invisible-ambiguo', dimension: 'modo_mediacion', justification: 'Busca deliberadamente la virtualidad de la fuente: que no se distinga si suena voz humana o sinusoide.' },
+      { slug: 'intersubjetivo', dimension: 'modo_mediacion', justification: 'Interpretación conjunta de tres cantantes coordinados con cronómetro y proyección GEM.' },
+      { slug: 'critica-de-agencia', dimension: 'teleologia', justification: 'Renuncia explícita a la dominancia del intérprete humano: la voz se vuelve "un Boid más".' },
+    ],
+    moaieVector: [0.58, 0.72, 0.88, 0.84, 0.7],
+    moaieText: {
+      M: 'Voz humana sinusoidal ("A"), cápsulas electret y micrófonos de contacto DIY con potenciómetro, interfaz USB y señales digitales en Pure Data + GEM.',
+      O: 'Sistema híbrido de 3 puestos vocales-electrónicos acoplados al instrumento de software Calinco (4 Boids + motor gráfico GEM).',
+      A: 'Tres cantantes ("calinquistas") en co-agencia simétrica con 4 Boids autónomos de comportamiento emergente.',
+      I: 'Seguimiento continuo de altura (`fiddle~`) e intensidad regulada manualmente por potenciómetro, conmutación de Boids vía micrófono de contacto/teclas y lectura de partitura cronométrica de ejecución en 3 niveles.',
+      E: 'Escena frontal de mesa en sala oscurecida (UNTREF) con amplificación estéreo y proyección visual de los Boids en tiempo real.',
+    },
+    moaieRecursive: true,
+    interfaceProfile: {
+      affordance: 0.64,
+      liveness: 0.9,
+      playability: 0.68,
+      learnability: 0.62,
+      situatedness: 0.76,
+      mediality: 0.86,
+      mapping: 0.88,
+      sensorimotor_scheme: 0.8,
+      ergonomics: 0.72,
+      expressivity: 0.84,
+    },
+    acousticContent:
+      'El subpatch `pd escuchar` analiza la voz mediante `fiddle~` (altura MIDI y ataques) y `env~` (envolvente en dB), mapeando esos descriptores al campo de atracción de cuatro Boids que sintetizan frecuencias acopladas. Al reducir el timbre vocal a una "A" casi sinusoidal controlada por potenciómetro, se borra la frontera perceptiva entre fuente acústica y síntesis.',
+    aiAttribution: '',
+    featured: true,
+    status: 'published',
+  },
+  {
+    slug: 'con-los-ojos-bien-cerrados',
+    title: 'Con los ojos bien cerrados',
+    workTitle: 'Con los ojos bien cerrados',
+    aliases: ['CONLOSOJOS', 'Navarro 2015'],
+    synopsis:
+      'Obra-instrumento para cuarteto vocal y cuatro estaciones de procesamiento electrónico en tiempo real (UNTREF, 2015): articula voz hablada narrativa, acentuación silábica, canon entonado y un clímax de partitura gráfica en cuatro colores.',
+    description:
+      'Con los ojos bien cerrados [2015] es una obra-instrumento de Sebastián Navarro para cuatro cantantes y procesamiento electrónico en tiempo real (~4′ 30″), realizada en Instrumento 2 [Voz y Tecnologías] (Licenciatura en Música, UNTREF, cátedra Azzigotti | Crespo).\n\nCada uno de los cuatro intérpretes opera su propia estación (micrófono vocal de mano + computadora en mesa, sumadas a 8 canales de línea y proyección). La pieza recorre una transición estructural desde el texto hablado narrativo y la segmentación silábica (*"con los ojos bien cerrados transitamos el camino, somos artistas de paso en un mundo efímero"*), pasando por un canon modal entonado con reconfiguración simultánea de los cuatro ensambles electrónicos en el compás 50, hasta disolverse en una partitura gráfica de trayectorias continuas para las cuatro voces.',
+    courseId: 'i2',
+    year: 2015,
+    cohortGroup: 'I2 2015',
+    family: 'Cuarteto vocal aumentado / Ensamble distribuido de procesamiento en vivo',
+    sachsHornbostel: '53 — Ensamble electroacústico vocal de cuatro estaciones acopladas en tiempo real',
+    teachers: ['Luciano Azzigotti', 'Agustina Crespo'],
+    memberNames: ['Sebastián Navarro'],
+    heroImageUrl: `${R2_ROOT}/2015/navarro-con-los-ojos/poster.jpg`,
+    heroVideoUrl: `${R2_ROOT}/2015/navarro-con-los-ojos/hero-loop.mp4`,
+    obraVideoUrl: 'https://youtu.be/CY0YGelW8-I',
+    coloquioVideoUrl: '',
+    gallery: [
+      {
+        url: `${R2_ROOT}/2015/navarro-con-los-ojos/poster.jpg`,
+        type: 'image',
+        caption: 'Interpretación en vivo de Con los ojos bien cerrados (2015): cuarteto vocal con micrófonos y cuatro computadoras en mesa.',
+      },
+      {
+        url: `${R2_ROOT}/2015/navarro-con-los-ojos/seteos-navarro.jpg`,
+        type: 'image',
+        caption: 'Hoja de seteos iniciales del ensamble electrónico para Voces 1–3 y Voz 4, junto a las referencias de emisión vocal.',
+      },
+      {
+        url: `${R2_ROOT}/2015/navarro-con-los-ojos/partitura-grafica-navarro.jpg`,
+        type: 'image',
+        caption: 'Página final de la partitura (cc. 75–89): transición hacia gestos gráficos continuos de las cuatro voces.',
+      },
+    ],
+    proyectoPdfUrl: `${R2_ROOT}/2015/navarro-con-los-ojos/partitura.pdf`,
+    partituraPdfUrl: `${R2_ROOT}/2015/navarro-con-los-ojos/partitura.pdf`,
+    vlogUrl: '',
+    repoUrl: '',
+    links: [
+      { label: 'Obra: Con los ojos bien cerrados (YouTube)', url: 'https://youtu.be/CY0YGelW8-I', kind: 'youtube' },
+      { label: 'Partitura completa + seteos (PDF)', url: `${R2_ROOT}/2015/navarro-con-los-ojos/partitura.pdf`, kind: 'pdf' },
+    ],
+    ethics: {
+      disposicion_material:
+        'Cuatro puestos simétricos en mesa integrados por cuatro cantantes con micrófonos de mano DIY, cuatro computadoras con entorno de procesamiento modular/espacializado (8 canales de entrada de línea, cables mini-plug/RCA y adaptadores plug), sistema estéreo y proyector.',
+      modo_mediacion:
+        'Mediación vocal-electrónica distribuida e intersubjetiva: cada intérprete conjuga tres modos vocales diferenciados por color en la partitura (canto entonado en negro, voz hablada narrativa en azul, ataque silábico percusivo en rojo) con disparos y cambios de configuración en su estación digital.',
+      mapa_mediacion:
+        'Hibrida la escritura polifónica coral tradicional (canon a cuatro voces en compás de 4/4 a negra = 80), la declamación electroacústica y la notación gráfica contemporánea (curvas continuas cc. 75–89), coordinando los cuatro procesadores como un único meta-instrumento de cámara.',
+      teleologia:
+        'Construir una poética colectiva sobre el tránsito y lo efímero donde el cuarteto vocal y sus extensiones electrónicas se comportan como un cuerpo coral aumentado que transita desde la palabra inteligida hacia la pura textura gestual.',
+    },
+    tagAssignments: [
+      { slug: 'sintesis-algoritmica', dimension: 'disposicion_material', justification: 'Cuatro estaciones de software con presets de procesamiento modular reconfigurados en vivo.' },
+      { slug: 'voz-extendida', dimension: 'modo_mediacion', justification: 'Alternancia estructurada de voz hablada narrativa, ataque silábico, canto entonado y contornos gráficos.' },
+      { slug: 'tangible', dimension: 'modo_mediacion', justification: 'Manipulación directa de micrófonos de mano y conmutación táctil de módulos en cada puesto.' },
+      { slug: 'modulante-opaco', dimension: 'modo_mediacion', justification: 'El procesamiento electrónico transforma y superpone las voces habladas y cantadas en texturas densas.' },
+      { slug: 'intersubjetivo', dimension: 'modo_mediacion', justification: 'Cuatro cantantes-operadores sincronizados en canon, unísono rítmico y reconfiguración compartida (c. 50).' },
+      { slug: 'hibridacion-escenica', dimension: 'mapa_mediacion', justification: 'Convergencia de cuatro cadenas vocales-electrónicas independientes en la mezcla espacial y la escena compartida.' },
+      { slug: 'escucha-situada', dimension: 'teleologia', justification: 'Experiencia coral inmersiva que conduce la escucha desde el sentido verbal hacia la textura sonora pura.' },
+    ],
+    moaieVector: [0.55, 0.68, 0.78, 0.76, 0.72],
+    moaieText: {
+      M: 'Cuatro voces humanas, micrófonos de mano DIY, 8 líneas de audio y procesamiento digital en cuatro computadoras portátiles.',
+      O: 'Meta-instrumento coral distribuido de cuatro estaciones vocales-electrónicas sincronizadas mediante partitura híbrida.',
+      A: 'Cuatro cantantes-operadores humanos actuando en polifonía canónica, declamación coral y gesto improvisado guiado.',
+      I: 'Emisión vocal trimodal (hablada narrativa, acentuada silábica, cantada) acoplada a cambios de preset en tiempo real (seteos iniciales y unificación en c. 50) y lectura gráfica final.',
+      E: 'Disposición frontal de mesa en sala de concierto experimental (UNTREF) con amplificación estéreo de 8 canales y proyección.',
+    },
+    moaieRecursive: false,
+    interfaceProfile: {
+      affordance: 0.72,
+      liveness: 0.88,
+      playability: 0.78,
+      learnability: 0.74,
+      situatedness: 0.78,
+      mediality: 0.8,
+      mapping: 0.75,
+      sensorimotor_scheme: 0.76,
+      ergonomics: 0.78,
+      expressivity: 0.86,
+    },
+    acousticContent:
+      'Las cuatro voces se captan a corta distancia con micrófonos de mano y se procesan independientemente en cuatro estaciones que alimentan 8 canales de línea, permitiendo pasar de la inteligibilidad hablada en canon a nubes espectrales y contornos glissando continuos.',
+    aiAttribution: '',
     featured: true,
     status: 'published',
   },

@@ -61,10 +61,17 @@ test('instrumentos.musiki.org.ar tenant routing and internal mount isolation', (
   assert.equal(isRouteAllowed(TENANTS.so, '/api/instrumentos/projects'), false);
 });
 
-test('seed projects (G02 Reminiscencias, G03 Discofono, G12 CitaraLab) & Tresch-Dolan tags integrity', () => {
-  assert.equal(SEED_PROJECTS.length, 3);
+test('seed projects (UNTREF i2 2015-2026) & Tresch-Dolan tags integrity', () => {
+  assert.equal(SEED_PROJECTS.length, 6);
   const slugs = SEED_PROJECTS.map((p) => p.slug);
-  assert.deepEqual(slugs, ['reminiscencias', 'discofono', 'citaralab']);
+  assert.deepEqual(slugs, [
+    'reminiscencias',
+    'discofono',
+    'citaralab',
+    'noclip',
+    'calinco',
+    'con-los-ojos-bien-cerrados',
+  ]);
 
   const tagBySlug = new Map(SEED_ETHICS_TAGS.map((t) => [t.slug, t]));
   for (const dim of ETHICS_DIMENSIONS) {
@@ -73,9 +80,9 @@ test('seed projects (G02 Reminiscencias, G03 Discofono, G12 CitaraLab) & Tresch-
 
   for (const p of SEED_PROJECTS) {
     assert.ok(p.heroImageUrl.startsWith('https://'));
-    assert.ok(p.heroVideoUrl.endsWith('.mp4'));
+    if (p.heroVideoUrl) assert.ok(p.heroVideoUrl.endsWith('.mp4'));
     assert.ok(p.obraVideoUrl.startsWith('https://'));
-    assert.ok(p.coloquioVideoUrl.startsWith('https://'));
+    if (p.coloquioVideoUrl) assert.ok(p.coloquioVideoUrl.startsWith('https://'));
     assert.equal(p.moaieVector.length, 5);
     for (const assign of p.tagAssignments) {
       assert.ok(tagBySlug.has(assign.slug), `unknown tag ${assign.slug} on ${p.slug}`);
@@ -85,6 +92,9 @@ test('seed projects (G02 Reminiscencias, G03 Discofono, G12 CitaraLab) & Tresch-
   assert.equal(extractYouTubeId('https://youtu.be/inhW-9iC2x0?si=OeQhYwuhpZR_vqq3'), 'inhW-9iC2x0');
   assert.equal(extractYouTubeId('https://www.youtube.com/watch?v=wFqsqv713r0'), 'wFqsqv713r0');
   assert.equal(extractYouTubeId('https://youtu.be/Q8HQ07mjnEY'), 'Q8HQ07mjnEY');
+  assert.equal(extractYouTubeId('https://youtu.be/wT0P8gFgsNQ'), 'wT0P8gFgsNQ');
+  assert.equal(extractYouTubeId('https://youtu.be/CY0YGelW8-I'), 'CY0YGelW8-I');
+  assert.equal(extractYouTubeId('https://youtu.be/mvy89-0JoNE'), 'mvy89-0JoNE');
 });
 
 test('MOAIE normalization and canonical YAML / Obsidian Markdown export', () => {

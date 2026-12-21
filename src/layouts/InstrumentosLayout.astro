@@ -13,20 +13,20 @@ interface Props {
 
 const {
   title,
-  description = 'Vitrina pública de obras-instrumento, Ética Instrumental (Tresch & Dolan) y grafo organológico MOAIE · Cátedras Instrumento I y II (Musiki).',
+  description = 'MODI · Muestra de obras destacadas de Instrumentos, Ética Instrumental (Tresch & Dolan) y grafo organológico MOAIE · Cátedras Instrumento I y II (Musiki / UNTREF).',
   viewer = null,
   fullBleedHero = false,
   currentSection = 'vitrina',
 } = Astro.props;
 
-const pageTitle = title ? `${title} · Instrumentos Musiki` : 'Instrumentos · Vitrina Organológica Musiki';
+const pageTitle = title ? `${title} · MODI Instrumentos` : 'MODI · Muestra de obras destacadas de Instrumentos (Musiki)';
 const currentPath = Astro.originPathname || Astro.url.pathname || '/';
 const reqOrigin = resolveRequestAuthOrigin(Astro.request);
 const isLocal = isLoopbackOrigin(reqOrigin) || reqOrigin.includes('.localhost');
 const localPort = (() => { try { return new URL(reqOrigin).port || '4321'; } catch { return '4321'; } })();
 const musikiBase = isLocal ? `http://localhost:${localPort}` : 'https://musiki.org.ar';
-const loginHref = `/api/instrumentos/sso?action=login&returnTo=${encodeURIComponent(currentPath)}`;
-const logoutHref = `/api/instrumentos/sso?action=logout&returnTo=${encodeURIComponent(currentPath)}`;
+const loginHref = `/api/instrumentos/sso?op=login&returnTo=${encodeURIComponent(currentPath)}`;
+const logoutHref = `/api/instrumentos/sso?op=logout&returnTo=${encodeURIComponent(currentPath)}`;
 ---
 
 <!doctype html>
@@ -47,7 +47,15 @@ const logoutHref = `/api/instrumentos/sso?action=logout&returnTo=${encodeURIComp
       </a>
 
       <nav class="ins-nav" aria-label="Navegación principal">
-        <a class="ins-nav-link" href="/" aria-current={currentSection === 'vitrina' ? 'page' : undefined}>Vitrina</a>
+        <a
+          class="ins-nav-link ins-tooltip-trigger"
+          href="/"
+          aria-current={currentSection === 'vitrina' ? 'page' : undefined}
+          title="Muestra de obras destacadas de Instrumentos"
+          data-tooltip="Muestra de obras destacadas de Instrumentos"
+        >
+          MODI
+        </a>
         <a class="ins-nav-link" href="/etica" aria-current={currentSection === 'etica' ? 'page' : undefined}>Ética Instrumental</a>
         <a class="ins-nav-link" href="/moaie" aria-current={currentSection === 'moaie' ? 'page' : undefined}>Grafo MOAIE</a>
         <a class="ins-nav-cta" href={`${musikiBase}/i2/proyecto`} title="Planilla de carga de Proyecto en Musiki (i1 / i2)">
@@ -95,7 +103,7 @@ const logoutHref = `/api/instrumentos/sso?action=logout&returnTo=${encodeURIComp
 
         const signedIn = document.body.dataset.viewerSignedIn === 'true';
         if (!signedIn) {
-          const loginHref = document.body.dataset.loginHref || '/api/instrumentos/sso?action=login';
+          const loginHref = document.body.dataset.loginHref || '/api/instrumentos/sso?op=login';
           window.location.href = loginHref;
           return;
         }

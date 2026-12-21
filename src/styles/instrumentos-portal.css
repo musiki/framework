@@ -98,6 +98,45 @@ html.ins-html, body.ins-body {
   background: rgba(255, 255, 255, 0.09);
 }
 
+.ins-tooltip-trigger {
+  position: relative;
+}
+
+.ins-tooltip-trigger::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+  width: max-content;
+  max-width: 260px;
+  padding: 0.42rem 0.68rem;
+  border-radius: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  background: rgba(10, 12, 18, 0.96);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  color: #e5e7eb;
+  font-family: var(--ins-font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+  z-index: 120;
+}
+
+.ins-tooltip-trigger:hover::after,
+.ins-tooltip-trigger:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
 .ins-nav-cta {
   padding: 0.36rem 0.78rem;
   border-radius: 999px;

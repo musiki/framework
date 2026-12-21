@@ -51,7 +51,7 @@ const fullMarkdownNote = project ? buildInstrumentMarkdownNote(project) : '';
     <div class="ins-container" style="padding:4rem 1.5rem; text-align:center;">
       <h1>Instrumento no encontrado</h1>
       <p style="color:var(--ins-muted);">El proyecto buscado no existe o aún se encuentra en borrador privado.</p>
-      <a class="ins-btn ins-btn--primary" href="/">Volver a la vitrina</a>
+      <a class="ins-btn ins-btn--primary" href="/">Volver a MODI</a>
     </div>
   </InstrumentosLayout>
 ) : (
@@ -60,7 +60,14 @@ const fullMarkdownNote = project ? buildInstrumentMarkdownNote(project) : '';
       <!-- ENCABEZADO DE FICHA -->
       <header class="ins-inst-header">
         <div class="ins-inst-breadcrumbs">
-          <a href="/">Vitrina</a>
+          <a
+            href="/"
+            class="ins-tooltip-trigger"
+            title="Muestra de obras destacadas de Instrumentos"
+            data-tooltip="Muestra de obras destacadas de Instrumentos"
+          >
+            MODI
+          </a>
           <span>/</span>
           <span>{project.courseId.toUpperCase()} · {project.year}</span>
           {project.cohortGroup && (
