@@ -25,8 +25,9 @@ const reqOrigin = resolveRequestAuthOrigin(Astro.request);
 const isLocal = isLoopbackOrigin(reqOrigin) || reqOrigin.includes('.localhost');
 const localPort = (() => { try { return new URL(reqOrigin).port || '4321'; } catch { return '4321'; } })();
 const musikiBase = isLocal ? `http://localhost:${localPort}` : 'https://musiki.org.ar';
-const loginHref = `/api/instrumentos/sso?op=login&returnTo=${encodeURIComponent(currentPath)}`;
-const logoutHref = `/api/instrumentos/sso?op=logout&returnTo=${encodeURIComponent(currentPath)}`;
+const returnToB64 = Buffer.from(currentPath, 'utf8').toString('base64url');
+const loginHref = `/api/instrumentos/sso?op=login&r=${returnToB64}`;
+const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
 ---
 
 <!doctype html>

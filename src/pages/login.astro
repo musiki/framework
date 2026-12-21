@@ -34,7 +34,11 @@ const toSafeRedirect = (value: unknown): string => {
     return text;
 };
 
-const requestedRedirect = toSafeRedirect(Astro.url.searchParams.get("redirect"));
+const rawInsSso = String(Astro.url.searchParams.get("ins_sso") || "").trim();
+const insSsoRedirect = /^[A-Za-z0-9_-]{8,1024}$/.test(rawInsSso)
+    ? `/api/instrumentos/sso?op=issue&s=${rawInsSso}`
+    : "";
+const requestedRedirect = insSsoRedirect || toSafeRedirect(Astro.url.searchParams.get("redirect"));
 const callbackPath = requestedRedirect || "/dashboard";
 const authOrigin = resolveRequestAuthOrigin(Astro.request);
 const callbackUrl = `${authOrigin}${callbackPath}`;

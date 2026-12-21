@@ -63,6 +63,19 @@ function filterAllowedInsOrigin(candidateOrigin: string, isDev: boolean, devPort
  *    - Verifies ticket, sets HttpOnly `musiki_ins_sso` cookie, and redirects to `returnTo`.
  * Note: uses `op=` (NOT `action=`) because Astro reserves `?action=` for Server Actions and returns 404 if unmatched.
  */
+function decodeReturnPath(url: URL): string {
+  const b64 = String(url.searchParams.get('r') || '').trim();
+  if (b64) {
+    try {
+      const decoded = Buffer.from(b64, 'base64url').toString('utf8');
+      return sanitizeRelativeReturnPath(decoded);
+    } catch {
+      // fall through
+    }
+  }
+  return sanitizeRelativeReturnPath(url.searchParams.get('returnTo'));
+}
+
 export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
   const op = String(url.searchParams.get('op') || 'login').trim();
   const requestOrigin = resolveRequestAuthOrigin(request);
@@ -76,7 +89,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
   })();
 
   if (op === 'logout') {
-    const returnTo = sanitizeRelativeReturnPath(url.searchParams.get('returnTo'));
+    const returnTo = decodeReturnPath(url);
     const clearCookie = `${INS_SSO_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isDev ? '' : '; Secure'}`;
     return new Response(null, {
       status: 302,
@@ -114,8 +127,8 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
 
     const session = (locals as unknown as { session?: { user?: { email?: string; name?: string; image?: string } } }).session;
     if (!session?.user?.email) {
-      const selfPath = `/api/instrumentos/sso?op=issue&s=${stateToken}`;
-      return redirect(`/login?provider=logto&redirect=${encodeURIComponent(selfPath)}`, 302);
+      // Pass stateToken via `ins_sso=` (pure base64url, no `%2F` which Astro's Node adapter rejects with 404).
+      return redirect(`/login?provider=logto&ins_sso=${stateToken}`, 302);
     }
 
     const ticket = createInsHandoffTicket(
@@ -130,7 +143,7 @@ export const GET: APIRoute = async ({ request, url, locals, redirect }) => {
   }
 
   // Default: `login` initiated on `instrumentos.musiki.org.ar`
-  const returnTo = sanitizeRelativeReturnPath(url.searchParams.get('returnTo'));
+  const returnTo = decodeReturnPath(url);
   const insOrigin = filterAllowedInsOrigin(requestOrigin, isDev, devPort);
   const stateToken = encodeSsoState({ origin: insOrigin, returnTo });
   const musikiBase = isDev ? `http://localhost:${devPort}` : 'https://musiki.org.ar';
