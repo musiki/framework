@@ -1,0 +1,273 @@
+---
+import type { EthicsForumCommentRecord } from '../../lib/instrumentos-portal/types.ts';
+import type { PortalViewer } from '../../lib/instrumentos-portal/service.ts';
+
+interface Props {
+  scopeType: 'tag' | 'instrument';
+  scopeSlug: string;
+  title?: string;
+  subtitle?: string;
+  comments: EthicsForumCommentRecord[];
+  viewer: PortalViewer | null;
+}
+
+const {
+  scopeType,
+  scopeSlug,
+  title = 'Foro de consenso entre pares',
+  subtitle = 'Categorías opinables: debatí argumentos, casos límite, contraejemplos y votá las intervenciones más sólidas.',
+  comments,
+  viewer,
+} = Astro.props;
+
+const rootComments = comments
+  .filter((c) => !c.parentId)
+  .sort((a, b) => b.voteScore - a.voteScore || b.createdAt.localeCompare(a.createdAt));
+
+const repliesByParent = new Map<string, EthicsForumCommentRecord[]>();
+for (const c of comments) {
+  if (!c.parentId) continue;
+  const arr = repliesByParent.get(c.parentId) ?? [];
+  arr.push(c);
+  repliesByParent.set(c.parentId, arr);
+}
+for (const arr of repliesByParent.values()) {
+  arr.sort((a, b) => b.voteScore - a.voteScore || a.createdAt.localeCompare(b.createdAt));
+}
+
+const currentPath = Astro.originPathname || Astro.url.pathname || '/';
+const loginHref = `/api/instrumentos/sso?action=login&returnTo=${encodeURIComponent(currentPath + '#foro')}`;
+---
+
+<section class="ins-card ins-forum" id="foro" data-forum-scope-type={scopeType} data-forum-scope-slug={scopeSlug}>
+  <header class="ins-forum-head">
+    <div>
+      <span class="ins-kicker">Deliberación Organológica · Pares</span>
+      <h2 style="margin:0.2rem 0 0.25rem; font-size:1.3rem;">{title} ({comments.length})</h2>
+      <p style="margin:0; font-size:0.84rem; color:var(--ins-muted);">{subtitle}</p>
+    </div>
+  </header>
+
+  {viewer ? (
+    <form class="ins-forum-form" data-forum-form>
+      <input type="hidden" name="parentId" value="" />
+      <textarea
+        name="body"
+        rows="3"
+        class="ins-textarea"
+        placeholder="Aportá un argumento, referencia bibliográfica, matiz técnico o propuesta de consenso…"
+        required
+      ></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:0.55rem;">
+        <span style="font-size:0.75rem; color:var(--ins-faint);">Publicando como <strong>{viewer.name}</strong></span>
+        <button type="submit" class="ins-btn ins-btn--primary ins-btn--sm">Publicar en el foro</button>
+      </div>
+    </form>
+  ) : (
+    <div class="ins-forum-signin">
+      <span>Iniciá sesión con tu cuenta de Musiki para debatir, responder y votar comentarios.</span>
+      <a class="ins-btn ins-btn--sm" href={loginHref}>Ingresar con Musiki</a>
+    </div>
+  )}
+
+  <div class="ins-forum-threads">
+    {rootComments.length === 0 ? (
+      <p class="ins-forum-empty">Todavía no hay intervenciones en esta página. ¡Abrí el debate entre pares!</p>
+    ) : (
+      rootComments.map((comment) => {
+        const replies = repliesByParent.get(comment.id) ?? [];
+        return (
+          <article class="ins-comment" id={`comment-${comment.id}`}>
+            <div class="ins-comment-gutter">
+              <div
+                class="ins-vote ins-vote--vertical"
+                data-vote-type="comment"
+                data-vote-id={comment.id}
+                data-my-vote={String(comment.myVote)}
+              >
+                <button type="button" class:list={['ins-vote-btn', { 'is-up': comment.myVote === 1 }]} data-vote-dir="1" aria-label="Votar a favor">▲</button>
+                <span class="ins-vote-score" data-vote-score>{comment.voteScore}</span>
+                <button type="button" class:list={['ins-vote-btn', { 'is-down': comment.myVote === -1 }]} data-vote-dir="-1" aria-label="Votar en contra">▼</button>
+              </div>
+            </div>
+
+            <div class="ins-comment-body">
+              <div class="ins-comment-meta">
+                <strong>{comment.authorName}</strong>
+                <span>· {new Date(comment.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+              </div>
+              <p class="ins-comment-text">{comment.body}</p>
+
+              {viewer && (
+                <details class="ins-reply-toggle">
+                  <summary>Responder</summary>
+                  <form class="ins-forum-form ins-forum-form--reply" data-forum-form>
+                    <input type="hidden" name="parentId" value={comment.id} />
+                    <textarea name="body" rows="2" class="ins-textarea" placeholder={`Responder a ${comment.authorName}…`} required></textarea>
+                    <div style="display:flex; justify-content:flex-end; margin-top:0.4rem;">
+                      <button type="submit" class="ins-btn ins-btn--sm">Responder</button>
+                    </div>
+                  </form>
+                </details>
+              )}
+
+              {replies.length > 0 && (
+                <div class="ins-replies">
+                  {replies.map((rep) => (
+                    <div class="ins-comment ins-comment--reply" id={`comment-${rep.id}`}>
+                      <div
+                        class="ins-vote"
+                        data-vote-type="comment"
+                        data-vote-id={rep.id}
+                        data-my-vote={String(rep.myVote)}
+                      >
+                        <button type="button" class:list={['ins-vote-btn', { 'is-up': rep.myVote === 1 }]} data-vote-dir="1" aria-label="Votar a favor">▲</button>
+                        <span class="ins-vote-score" data-vote-score>{rep.voteScore}</span>
+                        <button type="button" class:list={['ins-vote-btn', { 'is-down': rep.myVote === -1 }]} data-vote-dir="-1" aria-label="Votar en contra">▼</button>
+                      </div>
+                      <div class="ins-comment-body">
+                        <div class="ins-comment-meta">
+                          <strong>{rep.authorName}</strong>
+                          <span>· {new Date(rep.createdAt).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                        </div>
+                        <p class="ins-comment-text">{rep.body}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </article>
+        );
+      })
+    )}
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('[data-forum-form]').forEach((formEl) => {
+    if (!(formEl instanceof HTMLFormElement) || formEl.dataset.bound === 'true') return;
+    formEl.dataset.bound = 'true';
+    formEl.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const section = formEl.closest('[data-forum-scope-type]');
+      if (!(section instanceof HTMLElement)) return;
+      const fd = new FormData(formEl);
+      const body = String(fd.get('body') || '').trim();
+      const parentId = String(fd.get('parentId') || '').trim();
+      if (!body) return;
+
+      const btn = formEl.querySelector('button[type="submit"]');
+      if (btn instanceof HTMLButtonElement) btn.disabled = true;
+
+      try {
+        const res = await fetch('/api/instrumentos/comments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scopeType: section.dataset.forumScopeType,
+            scopeSlug: section.dataset.forumScopeSlug,
+            parentId: parentId || null,
+            body,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'No se pudo enviar el comentario.');
+          return;
+        }
+        window.location.reload();
+      } catch {
+        alert('Error de red al publicar en el foro.');
+      } finally {
+        if (btn instanceof HTMLButtonElement) btn.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .ins-forum {
+    margin-top: 2rem;
+  }
+  .ins-forum-form {
+    margin: 1rem 0 1.4rem;
+  }
+  .ins-forum-form--reply {
+    margin: 0.55rem 0 0.25rem;
+  }
+  .ins-forum-signin {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin: 1rem 0 1.25rem;
+    padding: 0.85rem 1rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px dashed var(--ins-border-strong);
+    font-size: 0.85rem;
+    color: var(--ins-muted);
+  }
+  .ins-forum-empty {
+    color: var(--ins-faint);
+    font-size: 0.88rem;
+    margin: 0.75rem 0 0;
+  }
+  .ins-forum-threads {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+  .ins-comment {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    padding: 0.9rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--ins-border);
+  }
+  .ins-comment--reply {
+    margin-top: 0.65rem;
+    background: rgba(0, 0, 0, 0.26);
+    padding: 0.7rem 0.85rem;
+  }
+  .ins-vote--vertical {
+    flex-direction: column;
+    border-radius: 10px;
+    padding: 0.2rem 0.18rem;
+  }
+  .ins-comment-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .ins-comment-meta {
+    font-size: 0.78rem;
+    color: var(--ins-muted);
+    margin-bottom: 0.3rem;
+  }
+  .ins-comment-meta strong {
+    color: var(--ins-fg);
+  }
+  .ins-comment-text {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: 0.9rem;
+  }
+  .ins-reply-toggle {
+    margin-top: 0.45rem;
+    font-size: 0.76rem;
+    color: var(--ins-muted);
+  }
+  .ins-reply-toggle summary {
+    cursor: pointer;
+    user-select: none;
+  }
+  .ins-replies {
+    margin-top: 0.5rem;
+    padding-left: 0.75rem;
+    border-left: 2px solid rgba(255, 255, 255, 0.1);
+  }
+</style>

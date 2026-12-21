@@ -1,0 +1,392 @@
+:root {
+  --ins-bg: #07080b;
+  --ins-bg-elev: #0e1016;
+  --ins-bg-card: #12151d;
+  --ins-bg-soft: rgba(255, 255, 255, 0.04);
+  --ins-border: rgba(255, 255, 255, 0.11);
+  --ins-border-strong: rgba(255, 255, 255, 0.22);
+  --ins-fg: #f3f4f6;
+  --ins-muted: #9ca3af;
+  --ins-faint: #6b7280;
+  --ins-accent: #10b981;
+  --ins-accent-soft: rgba(16, 185, 129, 0.15);
+  --ins-up: #f97316;
+  --ins-down: #60a5fa;
+  --ins-font-sans: 'Atkinson Hyperlegible Next Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ins-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html.ins-html, body.ins-body {
+  margin: 0;
+  padding: 0;
+  background: var(--ins-bg);
+  color: var(--ins-fg);
+  font-family: var(--ins-font-sans);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ins-body a {
+  color: inherit;
+}
+
+/* ── Floating Header ─────────────────────────────────────────────────── */
+.ins-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(180deg, rgba(7, 8, 11, 0.86) 0%, rgba(7, 8, 11, 0.55) 75%, rgba(7, 8, 11, 0) 100%);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ins-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  text-decoration: none;
+}
+
+.ins-brand-mark {
+  font-family: var(--ins-font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.ins-brand-sub {
+  font-family: var(--ins-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--ins-accent);
+  opacity: 0.9;
+}
+
+.ins-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.ins-nav-link {
+  padding: 0.38rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: var(--ins-muted);
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.ins-nav-link:hover,
+.ins-nav-link[aria-current="page"] {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.ins-nav-cta {
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+  font-size: 0.76rem;
+  font-family: var(--ins-font-mono);
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ins-nav-cta:hover {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: var(--ins-accent);
+}
+
+.ins-user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--ins-border);
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 0.76rem;
+  color: var(--ins-fg);
+}
+
+.ins-user-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ins-accent);
+}
+
+.ins-user-logout {
+  color: var(--ins-muted);
+  text-decoration: none;
+  font-size: 0.72rem;
+  margin-left: 0.2rem;
+}
+
+.ins-user-logout:hover {
+  color: #fff;
+}
+
+/* ── Layout Shell & Footer ───────────────────────────────────────────── */
+.ins-main {
+  min-height: calc(100vh - 120px);
+}
+
+.ins-main--padded {
+  padding-top: 4.75rem;
+}
+
+.ins-container {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+
+.ins-footer {
+  margin-top: 5rem;
+  padding: 2.5rem 1.5rem;
+  border-top: 1px solid var(--ins-border);
+  color: var(--ins-faint);
+  font-size: 0.8rem;
+}
+
+.ins-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* ── Buttons & Badges ────────────────────────────────────────────────── */
+.ins-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.56rem 1.05rem;
+  border-radius: 8px;
+  border: 1px solid var(--ins-border-strong);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.ins-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+.ins-btn--primary {
+  background: var(--ins-accent);
+  border-color: var(--ins-accent);
+  color: #04130d;
+  font-weight: 700;
+}
+
+.ins-btn--primary:hover {
+  background: #34d399;
+  border-color: #34d399;
+}
+
+.ins-btn--sm {
+  padding: 0.32rem 0.68rem;
+  font-size: 0.76rem;
+  border-radius: 6px;
+}
+
+.ins-kicker {
+  font-family: var(--ins-font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ins-accent);
+}
+
+.ins-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid var(--ins-border);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--ins-font-mono);
+  font-size: 0.7rem;
+  color: var(--ins-muted);
+  text-decoration: none;
+}
+
+/* ── Reddit-style Vote Pill ──────────────────────────────────────────── */
+.ins-vote {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  border-radius: 999px;
+  border: 1px solid var(--ins-border);
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0.1rem 0.28rem;
+  font-family: var(--ins-font-mono);
+  font-size: 0.72rem;
+}
+
+.ins-vote-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ins-muted);
+  cursor: pointer;
+  padding: 0.1rem 0.26rem;
+  font-size: 0.74rem;
+  line-height: 1;
+  border-radius: 4px;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+
+.ins-vote-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.ins-vote-btn.is-up {
+  color: var(--ins-up);
+}
+
+.ins-vote-btn.is-down {
+  color: var(--ins-down);
+}
+
+.ins-vote-score {
+  min-width: 1.25rem;
+  text-align: center;
+  font-weight: 700;
+  color: var(--ins-fg);
+}
+
+/* ── Repeatable Ethical Tag Chip ─────────────────────────────────────── */
+.ins-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.32rem 0.22rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--ins-border);
+  background: rgba(255, 255, 255, 0.045);
+  font-size: 0.78rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ins-tag-chip:hover {
+  border-color: var(--tag-accent, var(--ins-accent));
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ins-tag-chip-link {
+  text-decoration: none;
+  color: var(--ins-fg);
+  font-weight: 500;
+}
+
+.ins-tag-chip-link::before {
+  content: '#';
+  color: var(--tag-accent, var(--ins-accent));
+  margin-right: 0.15rem;
+  font-family: var(--ins-font-mono);
+}
+
+/* ── Cards & Inputs ──────────────────────────────────────────────────── */
+.ins-card {
+  background: var(--ins-bg-card);
+  border: 1px solid var(--ins-border);
+  border-radius: 14px;
+  padding: 1.35rem;
+}
+
+.ins-input,
+.ins-textarea,
+.ins-select {
+  width: 100%;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid var(--ins-border);
+  border-radius: 8px;
+  padding: 0.58rem 0.78rem;
+  color: var(--ins-fg);
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.ins-input:focus,
+.ins-textarea:focus,
+.ins-select:focus {
+  outline: none;
+  border-color: var(--ins-accent);
+}
+
+.ins-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ins-muted);
+  margin-bottom: 0.32rem;
+}
+
+/* ── Modal ────────────────────────────────────────────────────────────── */
+.ins-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.ins-modal-backdrop[hidden] {
+  display: none !important;
+}
+
+.ins-modal {
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #10131b;
+  border: 1px solid var(--ins-border-strong);
+  border-radius: 16px;
+  padding: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .ins-header {
+    padding: 0.6rem 0.9rem;
+  }
+  .ins-brand-sub {
+    display: none;
+  }
+  .ins-container {
+    padding: 0 1rem;
+  }
+}

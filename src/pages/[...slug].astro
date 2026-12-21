@@ -11,6 +11,7 @@ import GraphModal from '../components/GraphModal.astro';
 import Search from '../components/Search.astro';
 import RecursosEditor from '../components/course/RecursosEditor.astro';
 import AmigxCriticxPortal from '../components/course/AmigxCriticxPortal.astro';
+import InstrumentProjectPortal from '../components/course/InstrumentProjectPortal.astro';
 import CoursePodWorkspace from '../components/course/CoursePodWorkspace.astro';
 import CourseTuningWorkspace from '../components/course/CourseTuningWorkspace.astro';
 import CourseSoogWorkspace from '../components/course/CourseSoogWorkspace.astro';
@@ -376,6 +377,21 @@ const isRecursosEditorPage =
   parts.length > 1 &&
   !isCourseForumPage &&
   ['recursos', '80-recursos', '80-recursos-recursos'].includes(normalizedRequestedLessonPage);
+const isInstrumentProjectPage =
+  parts.length > 1 &&
+  !isCourseForumPage &&
+  (canonicalCourseIdToUse === 'i1' || canonicalCourseIdToUse === 'i2') &&
+  [
+    'proyecto',
+    '75-proyecto',
+    'proyecto-planilla-obra-instrumento',
+    '75-proyecto-planilla-obra-instrumento',
+    'planilla-obra-instrumento',
+    'proyecto-catedra',
+  ].includes(normalizedRequestedLessonPage);
+const isInstrumentProjectCatedraView =
+  isInstrumentProjectPage &&
+  (normalizedRequestedLessonPage === 'proyecto-catedra' || Astro.url.searchParams.get('view') === 'catedra');
 const amigxServiceMatch =
   parts.length > 1 && !isCourseForumPage && canonicalCourseIdToUse
     ? matchServiceRoute(normalizedRequestedLessonPage, canonicalCourseIdToUse)
@@ -411,7 +427,7 @@ const FoldedConceptContent = isAmigxCriticxPage && foldedConceptEntry && !isAmig
   : null;
 const foldedConceptTitle = String(foldedConceptEntry?.data?.title || foldedConceptSlug);
 const foldedConceptDef = String((foldedConceptEntry?.data as Record<string, unknown> | undefined)?.def || '').trim();
-if (isAmigxCriticxPage && !session) {
+if ((isAmigxCriticxPage || isInstrumentProjectPage) && !session) {
   return Astro.redirect(`/login?redirect=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
 }
 if (isAmigxCriticxDashboardPage && !canManageLiveInteractions) {
@@ -767,6 +783,9 @@ if (parts.length === 1) {
 } else if (isRecursosEditorPage) {
   currentEntry = courseIndex;
   resolvedLessonRoutePath = 'recursos';
+} else if (isInstrumentProjectPage) {
+  currentEntry = courseIndex;
+  resolvedLessonRoutePath = requestedLessonPath || 'proyecto';
 } else if (isAmigxCriticxPage) {
   currentEntry = courseIndex;
   resolvedLessonRoutePath = isAmigxCriticxDashboardPage
@@ -5557,13 +5576,20 @@ function renderLessonsTreeHTML(
           <a class="service-login-notice-link" href={serviceLoginHref}>Ingresar para usarlo</a>
         </aside>
       )}
-      <div class="class-content" data-class-content data-entry-type={isRecursosEditorPage ? 'recursos-editor' : isAmigxCriticxPage ? 'amigx-criticx' : currentEntryType}>
+      <div class="class-content" data-class-content data-entry-type={isRecursosEditorPage ? 'recursos-editor' : isInstrumentProjectPage ? 'instrument-project' : isAmigxCriticxPage ? 'amigx-criticx' : currentEntryType}>
         {isRecursosEditorPage ? (
           <RecursosEditor
             courseId={canonicalCourseId || courseSlug}
             canManage={canManageLiveInteractions}
             canContribute={Boolean(session && hasCourseEnrollment) || canManageLiveInteractions}
             classOptions={recursosClassOptions}
+          />
+        ) : isInstrumentProjectPage ? (
+          <InstrumentProjectPortal
+            courseId={canonicalCourseIdToUse || 'i2'}
+            session={session}
+            isTeacher={canManageLiveInteractions}
+            initialView={isInstrumentProjectCatedraView ? 'catedra' : 'form'}
           />
         ) : isAmigxCriticxPage ? (
           <>

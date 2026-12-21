@@ -1,4 +1,4 @@
-musiki.org.ar, www.musiki.org.ar {
+musiki.org.ar, www.musiki.org.ar, instrumentos.musiki.org.ar {
   encode zstd gzip
 
   header {

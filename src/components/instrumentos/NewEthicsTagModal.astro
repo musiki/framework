@@ -1,0 +1,167 @@
+---
+import { ETHICS_DIMENSIONS, ETHICS_DIMENSION_META } from '../../lib/instrumentos-portal/types.ts';
+
+interface Props {
+  defaultDimension?: string;
+  attachToProjectSlug?: string;
+}
+
+const { defaultDimension = 'modo_mediacion', attachToProjectSlug = '' } = Astro.props;
+---
+
+<div class="ins-modal-backdrop" id="ins-new-tag-modal" hidden data-attach-project={attachToProjectSlug}>
+  <div class="ins-modal" role="dialog" aria-modal="true" aria-labelledby="ins-new-tag-title">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem;">
+      <div>
+        <span class="ins-kicker">Ética Instrumental · Nueva Categoría</span>
+        <h3 id="ins-new-tag-title" style="margin:0.15rem 0 0; font-size:1.2rem;">Crear etiqueta propuesta por pares</h3>
+      </div>
+      <button type="button" class="ins-btn ins-btn--sm" data-close-new-tag-modal>✕</button>
+    </div>
+
+    <p style="margin:0 0 1rem; font-size:0.83rem; color:var(--ins-muted);">
+      Toda nueva categoría pasa a tener su propia página editable con foro y votación de pares. Para habilitarla es obligatorio explicar qué hace, dar un ejemplo concreto y aportar al menos un link/referencia.
+    </p>
+
+    <form id="ins-new-tag-form" style="display:flex; flex-direction:column; gap:0.85rem;">
+      <div>
+        <label class="ins-label" for="nt-dimension">Dimensión de Ética Instrumental (Tresch &amp; Dolan)</label>
+        <select id="nt-dimension" name="dimension" class="ins-select" required>
+          {ETHICS_DIMENSIONS.map((dim) => (
+            <option value={dim} selected={dim === defaultDimension}>
+              {ETHICS_DIMENSION_META[dim].order}. {ETHICS_DIMENSION_META[dim].title} ({ETHICS_DIMENSION_META[dim].foucaultAxis})
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label class="ins-label" for="nt-label">Nombre de la etiqueta</label>
+        <input id="nt-label" name="label" class="ins-input" placeholder="Ej: gamestrument, transductor invertido, sin-contacto…" required minlength="2" />
+      </div>
+
+      <div>
+        <label class="ins-label" for="nt-shortdef">¿Qué hace / qué define esta categoría? (síntesis)</label>
+        <input id="nt-shortdef" name="shortDef" class="ins-input" placeholder="Síntesis clara en 1–2 oraciones (mín. 15 caracteres)" required minlength="15" />
+      </div>
+
+      <div>
+        <label class="ins-label" for="nt-defmd">Desarrollo conceptual (Markdown editable en su página)</label>
+        <textarea id="nt-defmd" name="definitionMd" rows="3" class="ins-textarea" placeholder="Articulación teórica, matices organológicos o relación con Tresch & Dolan…"></textarea>
+      </div>
+
+      <div>
+        <label class="ins-label" for="nt-example">Ejemplo concreto que brinda</label>
+        <textarea id="nt-example" name="exampleText" rows="2" class="ins-textarea" placeholder="¿En qué instrumento, obra o dispositivo se observa concretamente?" required minlength="15"></textarea>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1.2fr; gap:0.55rem;">
+        <div>
+          <label class="ins-label" for="nt-link-label">Título del link / referencia *</label>
+          <input id="nt-link-label" name="linkLabel" class="ins-input" placeholder="Paper, video, obra o doc" required />
+        </div>
+        <div>
+          <label class="ins-label" for="nt-link-url">URL *</label>
+          <input id="nt-link-url" name="linkUrl" type="url" class="ins-input" placeholder="https://…" required />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:0.55rem; margin-top:0.35rem;">
+        <button type="button" class="ins-btn" data-close-new-tag-modal>Cancelar</button>
+        <button type="submit" class="ins-btn ins-btn--primary">Crear categoría ética</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function bindNewTagModal() {
+    const modal = document.getElementById('ins-new-tag-modal');
+    const form = document.getElementById('ins-new-tag-form');
+    if (!(modal instanceof HTMLElement) || !(form instanceof HTMLFormElement) || modal.dataset.bound === 'true') return;
+    modal.dataset.bound = 'true';
+
+    document.querySelectorAll('[data-open-new-tag-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (document.body.dataset.viewerSignedIn !== 'true') {
+          window.location.href = document.body.dataset.loginHref || '/api/instrumentos/sso?action=login';
+          return;
+        }
+        const dim = (btn as HTMLElement).dataset.dimension;
+        const sel = modal.querySelector('#nt-dimension');
+        if (dim && sel instanceof HTMLSelectElement) sel.value = dim;
+        modal.hidden = false;
+      });
+    });
+
+    modal.querySelectorAll('[data-close-new-tag-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => { modal.hidden = true; });
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      const fd = new FormData(form);
+      const payload = {
+        dimension: fd.get('dimension'),
+        label: fd.get('label'),
+        shortDef: fd.get('shortDef'),
+        definitionMd: fd.get('definitionMd'),
+        exampleText: fd.get('exampleText'),
+        links: [
+          {
+            label: String(fd.get('linkLabel') || '').trim(),
+            url: String(fd.get('linkUrl') || '').trim(),
+            kind: 'reference',
+          },
+        ],
+      };
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn instanceof HTMLButtonElement) submitBtn.disabled = true;
+      try {
+        const res = await fetch('/api/instrumentos/tags', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'No se pudo crear la categoría.');
+          return;
+        }
+
+        const attachProject = modal.dataset.attachProject || '';
+        if (attachProject && data.tag?.slug) {
+          await fetch('/api/instrumentos/tags', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'attach',
+              projectSlug: attachProject,
+              tagSlug: data.tag.slug,
+              dimension: data.tag.dimension,
+            }),
+          });
+          window.location.reload();
+          return;
+        }
+
+        // Dispatch custom event so Data Entry form can immediately pick it up without reloading!
+        window.dispatchEvent(new CustomEvent('ins:tag-created', { detail: { tag: data.tag } }));
+        if (window.location.pathname.startsWith('/etica')) {
+          window.location.href = `/etica/${data.tag.slug}`;
+        } else {
+          modal.hidden = true;
+          form.reset();
+        }
+      } catch {
+        alert('Error de red al crear la etiqueta.');
+      } finally {
+        if (submitBtn instanceof HTMLButtonElement) submitBtn.disabled = false;
+      }
+    });
+  }
+
+  bindNewTagModal();
+  document.addEventListener('astro:page-load', bindNewTagModal);
+</script>

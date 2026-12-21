@@ -41,9 +41,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.redirect(`${tenantDecision.location}${url.search}`, 301);
   }
   if (tenantDecision.action === "not-found") {
-    // mm renders its own plain 404 (no musiki/so chrome). next(path) serves
-    // the internal page without re-running this middleware.
+    // mm and instrumentos render their own 404 (no musiki/so chrome). next(path)
+    // serves the internal page without re-running this middleware.
     if (tenantDecision.tenant.id === "mm") return next("/mm-app/not-found");
+    if (tenantDecision.tenant.id === "instrumentos") return next("/ins-app/not-found");
     if (tenantDecision.tenant.routes === "all") {
       // Only /mm-app/* reaches here on full-route tenants: musiki's 404 page, with a real 404 status.
       const notFound = await context.rewrite("/404");

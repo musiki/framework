@@ -1,0 +1,193 @@
+---
+import InstrumentosLayout from '../../../layouts/InstrumentosLayout.astro';
+import NewEthicsTagModal from '../../../components/instrumentos/NewEthicsTagModal.astro';
+import {
+  listEthicsTags,
+  resolvePortalViewer,
+} from '../../../lib/instrumentos-portal/service.ts';
+import {
+  ETHICS_DIMENSIONS,
+  ETHICS_DIMENSION_META,
+} from '../../../lib/instrumentos-portal/types.ts';
+
+export const prerender = false;
+
+const isIns = Astro.locals.tenant?.id === 'instrumentos';
+if (!isIns) Astro.response.status = 404;
+
+const viewer = isIns
+  ? await resolvePortalViewer({
+      session: Astro.locals.session as { user?: { email?: string; name?: string; image?: string } } | null,
+      cookieHeader: Astro.request.headers.get('cookie'),
+    })
+  : null;
+
+const tags = isIns ? await listEthicsTags(viewer?.id ?? null) : [];
+---
+
+{!isIns ? (
+  <html lang="es"><head><meta charset="utf-8" /><title>404</title></head><body><h1>Not found</h1></body></html>
+) : (
+  <InstrumentosLayout
+    title="Ética Instrumental · Tresch & Dolan"
+    description="Taxonomía viva de etiquetas repetibles de Ética Instrumental con definiciones editables, votación de pares y foros."
+    viewer={viewer}
+    currentSection="etica"
+  >
+    <div class="ins-container">
+      <header class="ins-etica-hero">
+        <div>
+          <span class="ins-kicker">John Tresch &amp; Emily I. Dolan (2013) · Toward a New Organology</span>
+          <h1 style="margin:0.25rem 0 0.6rem; font-size:clamp(1.9rem, 3.8vw, 2.8rem);">Ética Instrumental</h1>
+          <p style="margin:0; max-width:780px; color:#d1d5db; font-size:0.98rem;">
+            Todo instrumento prescribe gestos, distribuye agencias y sedimenta decisiones políticas. Estas cuatro dimensiones —adaptadas de los ejes éticos de Foucault y la apertura colectiva de Hadot— se organizan mediante <strong>etiquetas repetibles y opinables</strong>: cada categoría tiene su definición colaborativa editable, su foro de discusión, votación de consenso entre pares y la lista de obras-instrumento que la visitaron.
+          </p>
+        </div>
+        <button type="button" class="ins-btn ins-btn--primary" data-open-new-tag-modal>
+          + Proponer nueva categoría
+        </button>
+      </header>
+
+      {ETHICS_DIMENSIONS.map((dim) => {
+        const meta = ETHICS_DIMENSION_META[dim];
+        const dimTags = tags.filter((t) => t.dimension === dim);
+        return (
+          <section class="ins-dim-block" id={dim} style={`--tag-accent:${meta.accentColor}`}>
+            <header class="ins-dim-block-head">
+              <div>
+                <span class="ins-kicker" style={`color:${meta.accentColor}`}>
+                  0{meta.order} · {meta.foucaultAxis} · {meta.treschDolanTerm}
+                </span>
+                <h2>{meta.title}</h2>
+                <p class="ins-dim-question">{meta.guidingQuestion}</p>
+                <ul class="ins-dim-subaxes">
+                  {meta.subAxes.map((sa) => <li>{sa}</li>)}
+                </ul>
+              </div>
+              <button type="button" class="ins-btn ins-btn--sm" data-open-new-tag-modal data-dimension={dim}>
+                + Nueva en {meta.title}
+              </button>
+            </header>
+
+            <div class="ins-tags-grid">
+              {dimTags.map((tag) => (
+                <article class="ins-card ins-tag-card">
+                  <div class="ins-tag-card-top">
+                    <a href={`/etica/${tag.slug}`} class="ins-tag-card-title">
+                      #{tag.label}
+                    </a>
+                    <span
+                      class="ins-vote"
+                      data-vote-type="tag"
+                      data-vote-id={tag.id}
+                      data-my-vote={String(tag.myVote)}
+                    >
+                      <button type="button" class:list={['ins-vote-btn', { 'is-up': tag.myVote === 1 }]} data-vote-dir="1" aria-label="Votar a favor">▲</button>
+                      <span class="ins-vote-score" data-vote-score>{tag.voteScore}</span>
+                      <button type="button" class:list={['ins-vote-btn', { 'is-down': tag.myVote === -1 }]} data-vote-dir="-1" aria-label="Votar en contra">▼</button>
+                    </span>
+                  </div>
+
+                  <p class="ins-tag-card-def">{tag.shortDef}</p>
+
+                  <div class="ins-tag-card-foot">
+                    <span class="ins-pill">{tag.instrumentCount} {tag.instrumentCount === 1 ? 'instrumento' : 'instrumentos'}</span>
+                    <a href={`/etica/${tag.slug}`} class="ins-tag-open-link">Definición y foro →</a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+
+    <NewEthicsTagModal />
+
+    <style>
+      .ins-etica-hero {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        padding: 1.2rem 0 2rem;
+        border-bottom: 1px solid var(--ins-border);
+      }
+      .ins-dim-block {
+        margin-top: 2.5rem;
+        padding-top: 1.5rem;
+      }
+      .ins-dim-block-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.2rem;
+      }
+      .ins-dim-block-head h2 {
+        margin: 0.15rem 0 0.35rem;
+        font-size: 1.5rem;
+      }
+      .ins-dim-question {
+        margin: 0 0 0.55rem;
+        color: var(--ins-muted);
+        font-size: 0.9rem;
+      }
+      .ins-dim-subaxes {
+        margin: 0;
+        padding-left: 1.15rem;
+        font-size: 0.8rem;
+        color: var(--ins-faint);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 1.4rem;
+      }
+      .ins-tags-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 0.95rem;
+      }
+      .ins-tag-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+        border-left: 3px solid var(--tag-accent);
+      }
+      .ins-tag-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .ins-tag-card-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-decoration: none;
+        color: #fff;
+      }
+      .ins-tag-card-title:hover {
+        color: var(--tag-accent);
+      }
+      .ins-tag-card-def {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #d1d5db;
+        flex: 1;
+      }
+      .ins-tag-card-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.25rem;
+      }
+      .ins-tag-open-link {
+        font-size: 0.78rem;
+        font-family: var(--ins-font-mono);
+        color: var(--tag-accent);
+        text-decoration: none;
+      }
+    </style>
+  </InstrumentosLayout>
+)}

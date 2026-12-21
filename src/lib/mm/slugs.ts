@@ -27,7 +27,7 @@ export const RESERVED_SLUGS: readonly string[] = Object.freeze([
   // mm page families and pages
   'f', 'c', 'r', 't', 'graph', 'about', 'join', 'admin', 'concepts', 'concept',
   // other families served on the mm host
-  'api', 'auth', 'mm', 'lily', 'mm-app', '_astro',
+  'api', 'auth', 'mm', 'lily', 'mm-app', 'ins-app', '_astro',
   // crawler / platform files
   'favicon.ico', 'robots.txt', 'sitemap.xml', 'healthz',
   // internal and future pages

@@ -1,3 +1,10 @@
+## 2026-12-21 — Portal `instrumentos.musiki.org.ar` + Planillas `Proyecto` (`i1` / `i2`)
+
+- **Tenant y subdominio `instrumentos.musiki.org.ar`** (`src/lib/tenant/{tenants,routes,request}.ts`, `src/middleware.ts`, `ops/caddy/Caddyfile.example`): tenant `instrumentos` con montura interna `/ins-app/*`, rutas `/`, `/<slug>`, `/etica`, `/etica/<slug>`, `/moaie` y puente SSO HMAC (`src/lib/instrumentos-portal/sso.ts`, `src/pages/api/instrumentos/sso.ts`).
+- **Esquema Postgres y servicios** (`postgres-patches/migrations/20261221160000_instrumentos_portal.sql`, `src/lib/instrumentos-portal/{types,seed-data,schema,service}.ts`, `src/pages/api/instrumentos/{projects,tags,vote,comments,upload,soog-feed}.ts`): tablas `InstrumentProject`, `EthicsTag`, `EthicsTagVersion`, `InstrumentEthicsTag`, `EthicsVote` y `EthicsForumComment`; etiquetas repetibles sobre las 4 dimensiones de Tresch & Dolan (2013), definiciones editables versionadas, consenso estilo Reddit (`▲/▼`), foros de página, radar MOAIE + perfil de interfaz y exportación YAML/Markdown.
+- **Vitrina pública y casos reales** (`src/layouts/InstrumentosLayout.astro`, `src/pages/ins-app/**`, `src/components/instrumentos/**`): Hero sticky fullscreen video/imagen + gallery deslizable + fichas `media + ética + moaie + yaml`. Precargados G02 (*Reminiscencias*), G03 (*Discófono*) y G12 (*CítaraLab*) con 23 assets en Cloudflare R2 y coloquios/obras de YouTube.
+- **Planilla TP `Proyecto` en `i1` e `i2`** (`src/components/course/InstrumentProjectPortal.astro`, `src/pages/[...slug].astro`): data-entry con integrantes registrados en Musiki, subida directa a R2, creación de etiquetas éticas propias, radar MOAIE en vivo y panel docente de publicación.
+
 # MEMORY.md — Project Activity Log
 
 <2026-12-21 assignment-migration-and-docker-logs> <br>

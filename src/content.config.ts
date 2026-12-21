@@ -26,7 +26,7 @@ const content = defineCollection({
 		totalPage: z.number().optional().nullable(),
 		coverUrl: z.string().optional().nullable(),
 		coverSmallUrl: z.string().optional().nullable(),
-		publish: z.union([z.number(), z.string(), z.date()]).optional().nullable(),
+		publish: z.union([z.boolean(), z.number(), z.string(), z.date()]).optional().nullable(),
 		colabs: z.string().or(z.array(z.string())).optional().nullable(),
 		description: z.string().optional().nullable(),
 		link: z.string().optional().nullable(),

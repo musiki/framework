@@ -1,0 +1,649 @@
+---
+import InstrumentosLayout from '../../../layouts/InstrumentosLayout.astro';
+import MoaieRadarCard from '../../../components/instrumentos/MoaieRadarCard.astro';
+import EthicsForumSection from '../../../components/instrumentos/EthicsForumSection.astro';
+import NewEthicsTagModal from '../../../components/instrumentos/NewEthicsTagModal.astro';
+import {
+  getProjectBySlug,
+  listEthicsTags,
+  resolvePortalViewer,
+} from '../../../lib/instrumentos-portal/service.ts';
+import {
+  buildInstrumentCanonicalYaml,
+  buildInstrumentMarkdownNote,
+  ETHICS_DIMENSIONS,
+  ETHICS_DIMENSION_META,
+  extractYouTubeId,
+} from '../../../lib/instrumentos-portal/types.ts';
+
+export const prerender = false;
+
+const isIns = Astro.locals.tenant?.id === 'instrumentos';
+const slug = String(Astro.params.slug || '');
+const viewer = isIns
+  ? await resolvePortalViewer({
+      session: Astro.locals.session as { user?: { email?: string; name?: string; image?: string } } | null,
+      cookieHeader: Astro.request.headers.get('cookie'),
+    })
+  : null;
+
+const detail = isIns ? await getProjectBySlug(slug, viewer) : null;
+if (!isIns || !detail) {
+  Astro.response.status = 404;
+}
+
+const allTags = isIns && detail ? await listEthicsTags(viewer?.id ?? null) : [];
+const project = detail?.project;
+const comments = detail?.comments ?? [];
+
+const obraYt = project ? extractYouTubeId(project.obraVideoUrl) : null;
+const coloquioYt = project ? extractYouTubeId(project.coloquioVideoUrl) : null;
+const hasDistinctColoquio = Boolean(
+  project?.coloquioVideoUrl && project.coloquioVideoUrl !== project.obraVideoUrl
+);
+
+const canonicalYaml = project ? buildInstrumentCanonicalYaml(project) : '';
+const fullMarkdownNote = project ? buildInstrumentMarkdownNote(project) : '';
+---
+
+{!isIns || !project ? (
+  <InstrumentosLayout title="No encontrado" viewer={viewer}>
+    <div class="ins-container" style="padding:4rem 1.5rem; text-align:center;">
+      <h1>Instrumento no encontrado</h1>
+      <p style="color:var(--ins-muted);">El proyecto buscado no existe o aún se encuentra en borrador privado.</p>
+      <a class="ins-btn ins-btn--primary" href="/">Volver a la vitrina</a>
+    </div>
+  </InstrumentosLayout>
+) : (
+  <InstrumentosLayout title={project.title} description={project.synopsis} viewer={viewer} currentSection="vitrina">
+    <div class="ins-container">
+      <!-- ENCABEZADO DE FICHA -->
+      <header class="ins-inst-header">
+        <div class="ins-inst-breadcrumbs">
+          <a href="/">Vitrina</a>
+          <span>/</span>
+          <span>{project.courseId.toUpperCase()} · {project.year}</span>
+          {project.cohortGroup && (
+            <>
+              <span>/</span>
+              <span>{project.cohortGroup}</span>
+            </>
+          )}
+        </div>
+
+        <div class="ins-inst-title-row">
+          <div>
+            <h1 class="ins-inst-title">{project.title}</h1>
+            {project.workTitle && project.workTitle !== project.title && (
+              <p class="ins-inst-work">Obra: <em>{project.workTitle}</em></p>
+            )}
+            {project.aliases.length > 0 && (
+              <p class="ins-inst-aliases">Nombres previos / alias: {project.aliases.join(', ')}</p>
+            )}
+          </div>
+          <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+            <span class="ins-pill" style="border-color:rgba(16,185,129,0.5); color:#a7f3d0;">
+              {project.courseId.toUpperCase()} · {project.year}
+            </span>
+            {project.family && <span class="ins-pill">{project.family}</span>}
+          </div>
+        </div>
+
+        <p class="ins-inst-synopsis">{project.synopsis}</p>
+
+        <div class="ins-inst-credits">
+          <div>
+            <span class="ins-kicker">Integrantes</span>
+            <p>{project.memberNames.join(' · ')}</p>
+          </div>
+          {project.teachers.length > 0 && (
+            <div>
+              <span class="ins-kicker">Cátedra / Docentes</span>
+              <p>{project.teachers.join(' · ')}</p>
+            </div>
+          )}
+          {project.sachsHornbostel && (
+            <div>
+              <span class="ins-kicker">Sachs-Hornbostel / Genealogía</span>
+              <p>{project.sachsHornbostel}</p>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <!-- ════════════════════════════════════════════════════════════════
+           BLOQUE 1: MEDIA + DOCUMENTACIÓN + COLOQUIO
+           ════════════════════════════════════════════════════════════════ -->
+      <section class="ins-inst-media-section" id="media">
+        <div class="ins-media-grid">
+          {project.obraVideoUrl && (
+            <div class="ins-card ins-player-card" id="media-obra">
+              <div class="ins-player-label">
+                <span class="ins-kicker">Registro Audiovisual</span>
+                <strong>{hasDistinctColoquio ? `Obra${project.workTitle ? `: ${project.workTitle}` : ''}` : 'Obra / Presentación'}</strong>
+              </div>
+              <div class="ins-video-frame">
+                {obraYt ? (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${obraYt}`}
+                    title={`Obra — ${project.title}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                  ></iframe>
+                ) : (
+                  <video src={project.obraVideoUrl} poster={project.heroImageUrl} controls playsinline preload="metadata"></video>
+                )}
+              </div>
+            </div>
+          )}
+
+          {hasDistinctColoquio && (
+            <div class="ins-card ins-player-card" id="media-coloquio">
+              <div class="ins-player-label">
+                <span class="ins-kicker">Defensa Conceptual (8 min)</span>
+                <strong>Coloquio</strong>
+              </div>
+              <div class="ins-video-frame">
+                {coloquioYt ? (
+                  <iframe
+                    src={`https://www.youtube.com/embed/${coloquioYt}`}
+                    title={`Coloquio — ${project.title}`}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen
+                  ></iframe>
+                ) : (
+                  <video src={project.coloquioVideoUrl} poster={project.heroImageUrl} controls playsinline preload="metadata"></video>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        <!-- Galería deslizable de fotos/diagramas con zoom -->
+        {project.gallery.length > 0 && (
+          <div class="ins-inst-gallery">
+            {project.gallery.map((item) => (
+              <figure class="ins-gallery-figure">
+                {item.type === 'video' ? (
+                  <video src={item.url} controls playsinline preload="metadata"></video>
+                ) : (
+                  <a href={item.url} target="_blank" rel="noopener">
+                    <img src={item.url} alt={item.caption || project.title} loading="lazy" />
+                  </a>
+                )}
+                {item.caption && <figcaption>{item.caption}</figcaption>}
+              </figure>
+            ))}
+          </div>
+        )}
+
+        <!-- Barra de materiales, PDFs, partitura, vlog y código /bin -->
+        <div class="ins-docs-bar">
+          {project.proyectoPdfUrl && (
+            <a class="ins-btn" href={project.proyectoPdfUrl} target="_blank" rel="noopener">📄 Informe de Proyecto (PDF)</a>
+          )}
+          {project.partituraPdfUrl && project.partituraPdfUrl !== project.proyectoPdfUrl && (
+            <a class="ins-btn" href={project.partituraPdfUrl} target="_blank" rel="noopener">🎼 Partitura y Disposición (PDF)</a>
+          )}
+          {project.vlogUrl && (
+            <a class="ins-btn" href={project.vlogUrl} target="_blank" rel="noopener">📓 Vlog / Bitácora de proceso</a>
+          )}
+          {project.repoUrl && (
+            <a class="ins-btn" href={project.repoUrl} target="_blank" rel="noopener">⚙️ Código y Patches (/bin)</a>
+          )}
+          {project.links
+            .filter((l) => ![project.proyectoPdfUrl, project.partituraPdfUrl, project.vlogUrl, project.repoUrl, project.obraVideoUrl].includes(l.url))
+            .map((l) => (
+              <a class="ins-btn ins-btn--sm" href={l.url} target="_blank" rel="noopener">↗ {l.label}</a>
+            ))}
+        </div>
+
+        {(project.description || project.acousticContent) && (
+          <div class="ins-prose-grid">
+            {project.description && (
+              <article class="ins-card">
+                <span class="ins-kicker">Presentación</span>
+                <h2 style="margin:0.2rem 0 0.7rem; font-size:1.2rem;">El sistema instrumental</h2>
+                {project.description.split(/\n{2,}/).map((para) => (
+                  <p style="margin:0 0 0.8rem; color:#e5e7eb; font-size:0.93rem;">{para}</p>
+                ))}
+              </article>
+            )}
+            {project.acousticContent && (
+              <article class="ins-card">
+                <span class="ins-kicker">Acústica &amp; Hibridación</span>
+                <h2 style="margin:0.2rem 0 0.7rem; font-size:1.2rem;">Funcionamiento acústico-organológico</h2>
+                {project.acousticContent.split(/\n{2,}/).map((para) => (
+                  <p style="margin:0 0 0.8rem; color:#e5e7eb; font-size:0.93rem;">{para}</p>
+                ))}
+                {project.aiAttribution && (
+                  <div style="margin-top:1rem; padding-top:0.8rem; border-top:1px solid var(--ins-border); font-size:0.8rem; color:var(--ins-muted);">
+                    <strong>Atribución de IA:</strong> {project.aiAttribution}
+                  </div>
+                )}
+              </article>
+            )}
+          </div>
+        )}
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════
+           BLOQUE 2: ÉTICA INSTRUMENTAL (Tresch & Dolan, 2013) + VOTOS
+           ════════════════════════════════════════════════════════════════ -->
+      <section class="ins-ethics-section" id="etica">
+        <header class="ins-section-head-inline">
+          <div>
+            <span class="ins-kicker">Tresch &amp; Dolan (2013) · Categorías Opinables y Consenso de Pares</span>
+            <h2 style="margin:0.2rem 0 0.25rem; font-size:1.55rem;">Ética Instrumental</h2>
+            <p style="margin:0; font-size:0.86rem; color:var(--ins-muted);">
+              Cada etiqueta abre su definición editable, su foro y los instrumentos que comparten ese parámetro. Votá (▲/▼) para construir consenso entre pares o proponé una etiqueta adicional.
+            </p>
+          </div>
+          <button type="button" class="ins-btn ins-btn--sm" data-open-new-tag-modal>
+            + Crear nueva categoría ética
+          </button>
+        </header>
+
+        <div class="ins-ethics-cards">
+          {ETHICS_DIMENSIONS.map((dim) => {
+            const meta = ETHICS_DIMENSION_META[dim];
+            const dimTags = project.appliedTags.filter((t) => t.dimension === dim);
+            const availableToAttach = allTags.filter(
+              (t) => t.dimension === dim && !dimTags.some((applied) => applied.slug === t.slug)
+            );
+            return (
+              <article class="ins-card ins-ethics-card" style={`--tag-accent:${meta.accentColor}`}>
+                <header class="ins-ethics-card-head">
+                  <div>
+                    <span class="ins-kicker" style={`color:${meta.accentColor}`}>
+                      {meta.order}. {meta.foucaultAxis} · {meta.treschDolanTerm}
+                    </span>
+                    <h3>{meta.title}</h3>
+                  </div>
+                </header>
+
+                <p class="ins-ethics-prose">{project.ethics[dim] || 'Sin desarrollo cargado en esta dimensión.'}</p>
+
+                <div class="ins-ethics-tags-area">
+                  <div class="ins-ethics-tags-list">
+                    {dimTags.map((tag) => (
+                      <div class="ins-tag-chip" title={tag.justification || tag.shortDef}>
+                        <a class="ins-tag-chip-link" href={`/etica/${tag.slug}`}>{tag.label}</a>
+                        <span
+                          class="ins-vote"
+                          data-vote-type="instrument_tag"
+                          data-vote-id={tag.assignmentId}
+                          data-my-vote={String(tag.myVote)}
+                        >
+                          <button type="button" class:list={['ins-vote-btn', { 'is-up': tag.myVote === 1 }]} data-vote-dir="1" aria-label="Acordar con esta etiqueta">▲</button>
+                          <span class="ins-vote-score" data-vote-score>{tag.voteScore}</span>
+                          <button type="button" class:list={['ins-vote-btn', { 'is-down': tag.myVote === -1 }]} data-vote-dir="-1" aria-label="Discrepar con esta etiqueta">▼</button>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <details class="ins-attach-tag-details">
+                    <summary>+ Sugerir etiqueta en {meta.title}</summary>
+                    <form class="ins-attach-tag-form" data-attach-tag-form data-project-slug={project.slug} data-dimension={dim}>
+                      <select name="tagSlug" class="ins-select" required>
+                        <option value="">Elegir etiqueta existente…</option>
+                        {availableToAttach.map((t) => (
+                          <option value={t.slug}>#{t.label} — {t.shortDef.slice(0, 70)}</option>
+                        ))}
+                      </select>
+                      <input
+                        name="justification"
+                        class="ins-input"
+                        placeholder="¿Por qué aplica a este instrumento? (breve argumento)"
+                      />
+                      <div style="display:flex; gap:0.4rem; justify-content:space-between;">
+                        <button type="button" class="ins-btn ins-btn--sm" data-open-new-tag-modal data-dimension={dim}>
+                          ¿No existe? Crearla…
+                        </button>
+                        <button type="submit" class="ins-btn ins-btn--primary ins-btn--sm">Vincular y votar ▲</button>
+                      </div>
+                    </form>
+                  </details>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════
+           BLOQUE 3: MOAIE (Radar + 5 ejes + Perfil de interfaz)
+           ════════════════════════════════════════════════════════════════ -->
+      <div style="margin-top:2.2rem;">
+        <MoaieRadarCard
+          vector={project.moaieVector}
+          text={project.moaieText}
+          recursive={project.moaieRecursive}
+          interfaceProfile={project.interfaceProfile}
+        />
+      </div>
+
+      <!-- ════════════════════════════════════════════════════════════════
+           BLOQUE 4: YAML CANÓNICO AL FINAL (Obsidian / SOOG)
+           ════════════════════════════════════════════════════════════════ -->
+      <section class="ins-card ins-yaml-section" id="yaml">
+        <div class="ins-yaml-head">
+          <div>
+            <span class="ins-kicker">Metadatos Abiertos · Obsidian &amp; Grafo Musiki</span>
+            <h2 style="margin:0.2rem 0 0; font-size:1.25rem;">Ficha YAML del Instrumento</h2>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+            <button type="button" class="ins-btn ins-btn--sm" id="ins-copy-yaml-btn">Copiar YAML</button>
+            <button
+              type="button"
+              class="ins-btn ins-btn--sm"
+              id="ins-download-md-btn"
+              data-filename={`${project.slug}.md`}
+            >
+              ⬇ Descargar nota .md
+            </button>
+          </div>
+        </div>
+        <pre class="ins-yaml-pre"><code id="ins-yaml-code">{canonicalYaml}</code></pre>
+        <textarea id="ins-full-md-source" hidden readonly>{fullMarkdownNote}</textarea>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════════════════
+           BLOQUE 5: FORO DE DISCUSIÓN DEL INSTRUMENTO
+           ════════════════════════════════════════════════════════════════ -->
+      <EthicsForumSection
+        scopeType="instrument"
+        scopeSlug={project.slug}
+        title={`Debate organológico sobre ${project.title}`}
+        subtitle="Devoluciones entre pares, lecturas de ética instrumental, sugerencias de mapeo MOAIE y preguntas al grupo."
+        comments={comments}
+        viewer={viewer}
+      />
+    </div>
+
+    <NewEthicsTagModal attachToProjectSlug={project.slug} />
+
+    <script>
+      // Attach existing tag to project
+      document.querySelectorAll('[data-attach-tag-form]').forEach((el) => {
+        if (!(el instanceof HTMLFormElement)) return;
+        el.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          if (document.body.dataset.viewerSignedIn !== 'true') {
+            window.location.href = document.body.dataset.loginHref || '/api/instrumentos/sso?action=login';
+            return;
+          }
+          const fd = new FormData(el);
+          const tagSlug = String(fd.get('tagSlug') || '');
+          if (!tagSlug) return;
+          const res = await fetch('/api/instrumentos/tags', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'attach',
+              projectSlug: el.dataset.projectSlug,
+              dimension: el.dataset.dimension,
+              tagSlug,
+              justification: fd.get('justification'),
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alert(data.error || 'No se pudo vincular la etiqueta.');
+            return;
+          }
+          window.location.reload();
+        });
+      });
+
+      // Copy YAML & Download Obsidian .md
+      document.getElementById('ins-copy-yaml-btn')?.addEventListener('click', async (ev) => {
+        const code = document.getElementById('ins-yaml-code')?.textContent || '';
+        await navigator.clipboard.writeText(`---\n${code}\n---`);
+        const btn = ev.currentTarget as HTMLButtonElement;
+        const prev = btn.textContent;
+        btn.textContent = '✓ YAML copiado';
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      });
+
+      document.getElementById('ins-download-md-btn')?.addEventListener('click', (ev) => {
+        const btn = ev.currentTarget as HTMLButtonElement;
+        const md = (document.getElementById('ins-full-md-source') as HTMLTextAreaElement | null)?.value || '';
+        const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = btn.dataset.filename || 'instrumento.md';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    </script>
+
+    <style>
+      .ins-inst-header {
+        padding: 1rem 0 1.8rem;
+        border-bottom: 1px solid var(--ins-border);
+      }
+      .ins-inst-breadcrumbs {
+        display: flex;
+        gap: 0.45rem;
+        font-family: var(--ins-font-mono);
+        font-size: 0.74rem;
+        color: var(--ins-muted);
+        margin-bottom: 0.7rem;
+      }
+      .ins-inst-breadcrumbs a {
+        text-decoration: none;
+        color: var(--ins-accent);
+      }
+      .ins-inst-title-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+      .ins-inst-title {
+        margin: 0;
+        font-size: clamp(2rem, 4vw, 3.1rem);
+        line-height: 1.08;
+      }
+      .ins-inst-work {
+        margin: 0.3rem 0 0;
+        color: #a7f3d0;
+        font-size: 0.96rem;
+      }
+      .ins-inst-aliases {
+        margin: 0.2rem 0 0;
+        font-size: 0.78rem;
+        font-family: var(--ins-font-mono);
+        color: var(--ins-faint);
+      }
+      .ins-inst-synopsis {
+        margin: 1rem 0 1.25rem;
+        max-width: 880px;
+        font-size: 1.08rem;
+        color: #e5e7eb;
+      }
+      .ins-inst-credits {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1rem;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--ins-border);
+        border-radius: 12px;
+        padding: 0.95rem 1.15rem;
+      }
+      .ins-inst-credits p {
+        margin: 0.2rem 0 0;
+        font-size: 0.88rem;
+      }
+
+      /* Media */
+      .ins-inst-media-section {
+        margin-top: 1.8rem;
+      }
+      .ins-media-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 1.15rem;
+      }
+      .ins-player-card {
+        padding: 1rem;
+      }
+      .ins-player-label {
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 0.65rem;
+      }
+      .ins-video-frame {
+        aspect-ratio: 16 / 9;
+        background: #000;
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .ins-video-frame iframe,
+      .ins-video-frame video {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      .ins-inst-gallery {
+        display: flex;
+        gap: 1rem;
+        overflow-x: auto;
+        padding: 1.15rem 0 0.5rem;
+        scroll-snap-type: x mandatory;
+      }
+      .ins-gallery-figure {
+        margin: 0;
+        flex: 0 0 min(360px, 82vw);
+        scroll-snap-align: start;
+        background: var(--ins-bg-card);
+        border: 1px solid var(--ins-border);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      .ins-gallery-figure img,
+      .ins-gallery-figure video {
+        width: 100%;
+        aspect-ratio: 16 / 10;
+        object-fit: cover;
+        display: block;
+      }
+      .ins-gallery-figure figcaption {
+        padding: 0.55rem 0.75rem;
+        font-size: 0.76rem;
+        color: var(--ins-muted);
+      }
+      .ins-docs-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin: 1.2rem 0;
+      }
+      .ins-prose-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+        gap: 1.15rem;
+        margin-top: 1rem;
+      }
+
+      /* Ética Instrumental */
+      .ins-ethics-section {
+        margin-top: 2.6rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--ins-border);
+      }
+      .ins-section-head-inline {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+      }
+      .ins-ethics-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+        gap: 1.15rem;
+      }
+      .ins-ethics-card {
+        border-top: 3px solid var(--tag-accent);
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+      .ins-ethics-card h3 {
+        margin: 0.15rem 0 0;
+        font-size: 1.2rem;
+      }
+      .ins-ethics-prose {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #e5e7eb;
+        line-height: 1.58;
+      }
+      .ins-ethics-tags-area {
+        margin-top: auto;
+        padding-top: 0.8rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .ins-ethics-tags-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+      }
+      .ins-attach-tag-details {
+        margin-top: 0.7rem;
+        font-size: 0.76rem;
+        color: var(--ins-muted);
+      }
+      .ins-attach-tag-details summary {
+        cursor: pointer;
+        user-select: none;
+      }
+      .ins-attach-tag-form {
+        margin-top: 0.55rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+
+      /* YAML */
+      .ins-yaml-section {
+        margin-top: 2.2rem;
+      }
+      .ins-yaml-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.85rem;
+      }
+      .ins-yaml-pre {
+        margin: 0;
+        padding: 1rem;
+        border-radius: 10px;
+        background: #06070a;
+        border: 1px solid var(--ins-border);
+        overflow-x: auto;
+        font-family: var(--ins-font-mono);
+        font-size: 0.78rem;
+        line-height: 1.5;
+        color: #a7f3d0;
+        max-height: 440px;
+      }
+
+      @media (max-width: 640px) {
+        .ins-media-grid,
+        .ins-ethics-cards {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </InstrumentosLayout>
+)}

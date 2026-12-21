@@ -1,0 +1,416 @@
+---
+import InstrumentosLayout from '../../../layouts/InstrumentosLayout.astro';
+import EthicsForumSection from '../../../components/instrumentos/EthicsForumSection.astro';
+import MoaieRadarCard from '../../../components/instrumentos/MoaieRadarCard.astro';
+import {
+  getEthicsTagDetail,
+  resolvePortalViewer,
+} from '../../../lib/instrumentos-portal/service.ts';
+import { ETHICS_DIMENSION_META } from '../../../lib/instrumentos-portal/types.ts';
+
+export const prerender = false;
+
+const isIns = Astro.locals.tenant?.id === 'instrumentos';
+const slug = String(Astro.params.slug || '');
+
+const viewer = isIns
+  ? await resolvePortalViewer({
+      session: Astro.locals.session as { user?: { email?: string; name?: string; image?: string } } | null,
+      cookieHeader: Astro.request.headers.get('cookie'),
+    })
+  : null;
+
+const detail = isIns ? await getEthicsTagDetail(slug, viewer?.id ?? null) : null;
+if (!isIns || !detail) {
+  Astro.response.status = 404;
+}
+
+const tag = detail?.tag;
+const meta = tag ? ETHICS_DIMENSION_META[tag.dimension] : null;
+const currentPath = Astro.originPathname || Astro.url.pathname || '/';
+const loginHref = `/api/instrumentos/sso?action=login&returnTo=${encodeURIComponent(currentPath)}`;
+---
+
+{!isIns || !tag || !meta ? (
+  <InstrumentosLayout title="Categoría no encontrada" viewer={viewer} currentSection="etica">
+    <div class="ins-container" style="padding:4rem 1.5rem; text-align:center;">
+      <h1>Etiqueta no encontrada</h1>
+      <a class="ins-btn ins-btn--primary" href="/etica">Ver todas las etiquetas de Ética Instrumental</a>
+    </div>
+  </InstrumentosLayout>
+) : (
+  <InstrumentosLayout title={`#${tag.label} · ${meta.title}`} description={tag.shortDef} viewer={viewer} currentSection="etica">
+    <div class="ins-container" style={`--tag-accent:${meta.accentColor}`}>
+      <!-- ENCABEZADO + VOTO DE PARES SOBRE LA CATEGORÍA -->
+      <header class="ins-tag-hero">
+        <div class="ins-tag-breadcrumbs">
+          <a href="/etica">Ética Instrumental</a>
+          <span>/</span>
+          <a href={`/etica#${tag.dimension}`} style={`color:${meta.accentColor}`}>{meta.order}. {meta.title}</a>
+          <span>/</span>
+          <span>#{tag.slug}</span>
+        </div>
+
+        <div class="ins-tag-hero-row">
+          <div>
+            <h1 class="ins-tag-h1">#{tag.label}</h1>
+            <p class="ins-tag-shortdef">{tag.shortDef}</p>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:0.65rem;">
+            <div
+              class="ins-vote"
+              style="font-size:0.9rem; padding:0.25rem 0.55rem;"
+              data-vote-type="tag"
+              data-vote-id={tag.id}
+              data-my-vote={String(tag.myVote)}
+            >
+              <button type="button" class:list={['ins-vote-btn', { 'is-up': tag.myVote === 1 }]} data-vote-dir="1" aria-label="Votar pertinencia a favor">▲</button>
+              <span class="ins-vote-score" data-vote-score>{tag.voteScore}</span>
+              <button type="button" class:list={['ins-vote-btn', { 'is-down': tag.myVote === -1 }]} data-vote-dir="-1" aria-label="Votar en contra">▼</button>
+            </div>
+            <span class="ins-pill">Creada por {tag.createdByName}</span>
+            {tag.obsidianPath && <span class="ins-pill" title="Espejo en vault de Obsidian">Obsidian: {tag.obsidianPath}</span>}
+          </div>
+        </div>
+      </header>
+
+      <!-- 1. DEFINICIÓN EDITABLE + EJEMPLO + LINKS + HISTORIAL WIKI -->
+      <section class="ins-card ins-tag-def-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+          <span class="ins-kicker" style={`color:${meta.accentColor}`}>Definición Colaborativa · Wiki Organológica</span>
+          {viewer ? (
+            <button type="button" class="ins-btn ins-btn--sm" id="ins-toggle-edit-def">✎ Editar definición</button>
+          ) : (
+            <a class="ins-btn ins-btn--sm" href={loginHref}>Ingresar para editar definición</a>
+          )}
+        </div>
+
+        <div class="ins-tag-def-prose">
+          {tag.definitionMd.split(/\n{2,}/).map((p) => (
+            <p>{p}</p>
+          ))}
+        </div>
+
+        {tag.exampleText && (
+          <div class="ins-tag-example-box">
+            <span class="ins-kicker">Ejemplo paradigmático</span>
+            <p>{tag.exampleText}</p>
+          </div>
+        )}
+
+        {tag.links.length > 0 && (
+          <div class="ins-tag-links-box">
+            <span class="ins-kicker">Referencias y links</span>
+            <ul>
+              {tag.links.map((l) => (
+                <li><a href={l.url} target="_blank" rel="noopener">↗ {l.label}</a></li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {viewer && (
+          <form id="ins-edit-tag-form" class="ins-edit-tag-form" hidden data-tag-slug={tag.slug}>
+            <h3 style="margin:0 0 0.5rem; font-size:1.05rem;">Editar definición de #{tag.label}</h3>
+            <div>
+              <label class="ins-label" for="et-short">Definición sintética (¿qué hace?)</label>
+              <input id="et-short" name="shortDef" class="ins-input" value={tag.shortDef} required minlength="15" />
+            </div>
+            <div>
+              <label class="ins-label" for="et-md">Desarrollo conceptual (Markdown)</label>
+              <textarea id="et-md" name="definitionMd" rows="5" class="ins-textarea" required minlength="20">{tag.definitionMd}</textarea>
+            </div>
+            <div>
+              <label class="ins-label" for="et-ex">Ejemplo concreto</label>
+              <textarea id="et-ex" name="exampleText" rows="2" class="ins-textarea" required minlength="10">{tag.exampleText}</textarea>
+            </div>
+            <div>
+              <label class="ins-label" for="et-links">Links (uno por línea en formato <code>Título | https://...</code>)</label>
+              <textarea id="et-links" name="linksText" rows="3" class="ins-textarea">{tag.links.map((l) => `${l.label} | ${l.url}`).join('\n')}</textarea>
+            </div>
+            <div>
+              <label class="ins-label" for="et-note">Nota de edición (para el historial)</label>
+              <input id="et-note" name="editNote" class="ins-input" placeholder="Ej: Agrego cita de Tresch & Dolan p. 290 y caso Discófono" />
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:0.5rem;">
+              <button type="button" class="ins-btn ins-btn--sm" id="ins-cancel-edit-def">Cancelar</button>
+              <button type="submit" class="ins-btn ins-btn--primary ins-btn--sm">Guardar nueva versión</button>
+            </div>
+          </form>
+        )}
+
+        {detail.versions.length > 0 && (
+          <details class="ins-versions-details">
+            <summary>Historial de versiones ({detail.versions.length})</summary>
+            <ul>
+              {detail.versions.map((v) => (
+                <li>
+                  <strong>{v.editedByName}</strong> · {new Date(v.createdAt).toLocaleDateString('es-AR')}
+                  {v.editNote ? ` — "${v.editNote}"` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <!-- 2. INSTRUMENTOS QUE VISITARON ESTE PARÁMETRO DE ÉTICA -->
+      <section class="ins-visited-section">
+        <header style="margin-bottom:1rem;">
+          <span class="ins-kicker">Corpus Activo</span>
+          <h2 style="margin:0.2rem 0 0; font-size:1.4rem;">
+            Instrumentos que visitaron #{tag.label} ({detail.instruments.length})
+          </h2>
+        </header>
+
+        {detail.instruments.length === 0 ? (
+          <p class="ins-card" style="color:var(--ins-muted); font-size:0.9rem;">
+            Aún no hay instrumentos publicados con esta etiqueta. Podés asignarla desde la ficha de cualquier instrumento o desde la planilla de Proyecto en Musiki.
+          </p>
+        ) : (
+          <div class="ins-visited-grid">
+            {detail.instruments.map((inst) => (
+              <article class="ins-card ins-visited-card">
+                <a href={`/${inst.slug}`} class="ins-visited-thumb">
+                  {inst.heroImageUrl && <img src={inst.heroImageUrl} alt={inst.title} loading="lazy" />}
+                </a>
+                <div class="ins-visited-body">
+                  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem;">
+                    <div>
+                      <span class="ins-pill">{inst.courseId.toUpperCase()} · {inst.year}</span>
+                      <h3 style="margin:0.35rem 0 0.15rem; font-size:1.18rem;">
+                        <a href={`/${inst.slug}`} style="text-decoration:none;">{inst.title}</a>
+                      </h3>
+                      <p style="margin:0; font-size:0.76rem; color:var(--ins-muted);">{inst.memberNames.join(' · ')}</p>
+                    </div>
+                    <MoaieRadarCard vector={inst.moaieVector} text={inst.moaieText} compact={true} />
+                  </div>
+
+                  {inst.tagJustification ? (
+                    <blockquote class="ins-visited-just">
+                      “{inst.tagJustification}”
+                    </blockquote>
+                  ) : (
+                    <p style="margin:0.5rem 0 0; font-size:0.84rem; color:#d1d5db;">{inst.synopsis}</p>
+                  )}
+
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:0.65rem;">
+                    <div style="display:flex; align-items:center; gap:0.4rem; font-size:0.75rem; color:var(--ins-muted);">
+                      <span>Consenso en este caso:</span>
+                      <span
+                        class="ins-vote"
+                        data-vote-type="instrument_tag"
+                        data-vote-id={inst.assignmentId}
+                        data-my-vote={String(inst.tagMyVote)}
+                      >
+                        <button type="button" class:list={['ins-vote-btn', { 'is-up': inst.tagMyVote === 1 }]} data-vote-dir="1">▲</button>
+                        <span class="ins-vote-score" data-vote-score>{inst.tagVoteScore}</span>
+                        <button type="button" class:list={['ins-vote-btn', { 'is-down': inst.tagMyVote === -1 }]} data-vote-dir="-1">▼</button>
+                      </span>
+                    </div>
+                    <a href={`/${inst.slug}`} style="font-size:0.78rem; font-family:var(--ins-font-mono); color:var(--ins-accent); text-decoration:none;">
+                      Ver ficha →
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <!-- 3. FORO DE PÁGINA DE LA ETIQUETA -->
+      <EthicsForumSection
+        scopeType="tag"
+        scopeSlug={tag.slug}
+        title={`Foro de la etiqueta #${tag.label}`}
+        subtitle="Debatí los alcances de esta categoría, proponé mejoras a su definición o discutí qué instrumentos deberían llevarla."
+        comments={detail.comments}
+        viewer={viewer}
+      />
+    </div>
+
+    <script>
+      const toggleBtn = document.getElementById('ins-toggle-edit-def');
+      const cancelBtn = document.getElementById('ins-cancel-edit-def');
+      const editForm = document.getElementById('ins-edit-tag-form') as HTMLFormElement | null;
+
+      toggleBtn?.addEventListener('click', () => {
+        if (editForm) editForm.hidden = !editForm.hidden;
+      });
+      cancelBtn?.addEventListener('click', () => {
+        if (editForm) editForm.hidden = true;
+      });
+
+      editForm?.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        const fd = new FormData(editForm);
+        const rawLinks = String(fd.get('linksText') || '')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const parts = line.split('|');
+            if (parts.length >= 2) {
+              return { label: parts[0].trim(), url: parts.slice(1).join('|').trim() };
+            }
+            return { label: line, url: line };
+          })
+          .filter((item) => item.url.startsWith('http'));
+
+        const res = await fetch('/api/instrumentos/tags', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug: editForm.dataset.tagSlug,
+            shortDef: fd.get('shortDef'),
+            definitionMd: fd.get('definitionMd'),
+            exampleText: fd.get('exampleText'),
+            links: rawLinks,
+            editNote: fd.get('editNote'),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          alert(data.error || 'No se pudo actualizar la definición.');
+          return;
+        }
+        window.location.reload();
+      });
+    </script>
+
+    <style>
+      .ins-tag-hero {
+        padding: 1rem 0 1.6rem;
+        border-bottom: 1px solid var(--ins-border);
+      }
+      .ins-tag-breadcrumbs {
+        display: flex;
+        gap: 0.45rem;
+        font-family: var(--ins-font-mono);
+        font-size: 0.75rem;
+        color: var(--ins-muted);
+        margin-bottom: 0.65rem;
+      }
+      .ins-tag-breadcrumbs a {
+        text-decoration: none;
+      }
+      .ins-tag-hero-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 1.2rem;
+        flex-wrap: wrap;
+      }
+      .ins-tag-h1 {
+        margin: 0;
+        font-size: clamp(1.9rem, 3.6vw, 2.7rem);
+        color: var(--tag-accent);
+      }
+      .ins-tag-shortdef {
+        margin: 0.45rem 0 0;
+        max-width: 760px;
+        font-size: 1.05rem;
+        color: #e5e7eb;
+      }
+      .ins-tag-def-card {
+        margin-top: 1.6rem;
+        border-top: 3px solid var(--tag-accent);
+      }
+      .ins-tag-def-prose p {
+        margin: 0 0 0.85rem;
+        font-size: 0.95rem;
+        line-height: 1.62;
+        color: #f3f4f6;
+      }
+      .ins-tag-example-box {
+        margin-top: 1rem;
+        padding: 0.9rem 1rem;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.035);
+        border-left: 3px solid var(--tag-accent);
+      }
+      .ins-tag-example-box p {
+        margin: 0.25rem 0 0;
+        font-size: 0.88rem;
+      }
+      .ins-tag-links-box {
+        margin-top: 1rem;
+      }
+      .ins-tag-links-box ul {
+        margin: 0.35rem 0 0;
+        padding-left: 1.1rem;
+        font-size: 0.85rem;
+      }
+      .ins-tag-links-box a {
+        color: #a7f3d0;
+      }
+      .ins-edit-tag-form {
+        margin-top: 1.25rem;
+        padding-top: 1.15rem;
+        border-top: 1px dashed var(--ins-border-strong);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+      .ins-versions-details {
+        margin-top: 1rem;
+        padding-top: 0.75rem;
+        border-top: 1px solid var(--ins-border);
+        font-size: 0.78rem;
+        color: var(--ins-muted);
+      }
+      .ins-versions-details summary {
+        cursor: pointer;
+      }
+      .ins-visited-section {
+        margin-top: 2.4rem;
+      }
+      .ins-visited-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 1rem;
+      }
+      .ins-visited-card {
+        display: grid;
+        grid-template-columns: 145px 1fr;
+        gap: 1rem;
+        padding: 0.95rem;
+      }
+      .ins-visited-thumb {
+        border-radius: 10px;
+        overflow: hidden;
+        background: #050608;
+        aspect-ratio: 4 / 3;
+        display: block;
+      }
+      .ins-visited-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ins-visited-body {
+        display: flex;
+        flex-direction: column;
+      }
+      .ins-visited-just {
+        margin: 0.55rem 0;
+        padding: 0.45rem 0.7rem;
+        border-left: 2px solid var(--tag-accent);
+        background: rgba(255, 255, 255, 0.03);
+        font-size: 0.82rem;
+        color: #e5e7eb;
+        border-radius: 0 6px 6px 0;
+      }
+      @media (max-width: 640px) {
+        .ins-visited-grid {
+          grid-template-columns: 1fr;
+        }
+        .ins-visited-card {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </InstrumentosLayout>
+)}

@@ -1,6 +1,14 @@
 import type { Tenant } from './tenants.ts';
 import { resolveTenant } from './resolve.ts';
-import { isInternalMmPath, isMmPagePath, isRouteAllowed, mapMmPath } from './routes.ts';
+import {
+  isInsPagePath,
+  isInternalInsPath,
+  isInternalMmPath,
+  isMmPagePath,
+  isRouteAllowed,
+  mapInsPath,
+  mapMmPath,
+} from './routes.ts';
 import { isRootPath } from '../mm/slugs.ts';
 
 /**
@@ -25,8 +33,8 @@ export function decideTenantRequest(input: {
   envTenant?: string;
 }): TenantDecision {
   const tenant = resolveTenant(input.host, input.envTenant);
-  // The mm page mount is internal on every host, musiki included.
-  if (isInternalMmPath(input.pathname)) return { tenant, action: 'not-found' };
+  // The mm and ins page mounts are internal on every host, musiki included.
+  if (isInternalMmPath(input.pathname) || isInternalInsPath(input.pathname)) return { tenant, action: 'not-found' };
   if (tenant.routes === 'all') return { tenant, action: 'next' };
   // Scoped tenants: '//' makes the middleware and the router disagree
   // (e.g. /api//auth/x falls to musiki's root catch-all) — refuse it.
@@ -34,12 +42,14 @@ export function decideTenantRequest(input: {
   // Real build assets (/_astro/*) are served by the static handler before SSR;
   // any /_* request reaching middleware would fall to musiki's catch-all.
   if (input.pathname.startsWith('/_')) return { tenant, action: 'not-found' };
-  // mm root paths have one spelling: /<slug>/ → /<slug>, /<group>/<channel>/ →
-  // /<group>/<channel>, … (only when the stripped path is itself a root shape;
-  // anything else is untouched).
+  // mm & instrumentos canonicalize trailing slashes on non-root paths
   if (tenant.id === 'mm' && input.pathname.length > 2 && input.pathname.endsWith('/')) {
     const stripped = input.pathname.slice(0, -1);
     if (isRootPath(stripped)) return { tenant, action: 'redirect', location: stripped };
+  }
+  if (tenant.id === 'instrumentos' && input.pathname.length > 1 && input.pathname.endsWith('/')) {
+    const stripped = input.pathname.slice(0, -1);
+    if (isInsPagePath(stripped)) return { tenant, action: 'redirect', location: stripped };
   }
   // Astro's router matches decodeURI(pathname): the allowlist must hold for
   // the raw path AND its decoded form (e.g. /api/public/%6Dm → /api/public/mm).
@@ -56,6 +66,10 @@ export function decideTenantRequest(input: {
   // served only through the rewrite, never falling through to musiki.
   if (tenant.id === 'mm' && isMmPagePath(input.pathname)) {
     const rewrite = mapMmPath(input.pathname);
+    return rewrite ? { tenant, action: 'next', rewrite } : { tenant, action: 'not-found' };
+  }
+  if (tenant.id === 'instrumentos' && isInsPagePath(input.pathname)) {
+    const rewrite = mapInsPath(input.pathname);
     return rewrite ? { tenant, action: 'next', rewrite } : { tenant, action: 'not-found' };
   }
   return { tenant, action: 'next' };

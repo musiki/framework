@@ -1,9 +1,9 @@
-export type TenantId = 'musiki' | 'hem' | 'so' | 'mm';
+export type TenantId = 'musiki' | 'hem' | 'so' | 'mm' | 'instrumentos';
 // 'nb' (Norsk bokmål) is a UI language of the mm tenant only (dictionary src/lib/i18n/nb.ts).
 export type Locale = 'es' | 'fr' | 'en' | 'nb';
 export type SpaceKind = 'course' | 'dissertation' | 'commons';
-export type RouteFamily = 'studio' | 'api:studio' | 'api:public' | 'auth' | 'mm' | 'api:mm' | 'api:public-mm' | 'lily';
-export type TenantTheme = 'default' | 'invulne' | 'so' | 'mm';
+export type RouteFamily = 'studio' | 'api:studio' | 'api:public' | 'auth' | 'mm' | 'api:mm' | 'api:public-mm' | 'lily' | 'ins' | 'api:instrumentos';
+export type TenantTheme = 'default' | 'invulne' | 'so' | 'mm' | 'instrumentos';
 
 export type Tenant = {
   id: TenantId;
@@ -67,5 +67,18 @@ export const TENANTS: Record<TenantId, Tenant> = {
     authProviders: ['logto-mm'],
     homePath: '/',
     loginPath: '/join',
+  },
+  // Portal público de Instrumentos (vitrina de obras-instrumento, Ética Instrumental + MOAIE).
+  // Public URLs (/, /<slug>, /etica, /etica/<slug>, /moaie, /acerca) rewrite to /ins-app/*.
+  instrumentos: {
+    id: 'instrumentos',
+    hosts: ['instrumentos.musiki.org.ar', 'instrumentos-dev.musiki.org.ar', 'instrumentos.localhost'],
+    locale: 'es',
+    brand: { name: 'Instrumentos · Musiki', theme: 'instrumentos', logo: '/logo-musiki.png', logoAlt: 'Instrumentos Musiki', helpLabel: 'Cátedras Instrumento', docsUrl: DOCS_URL },
+    spaceKinds: ['commons'],
+    routes: ['ins', 'api:instrumentos', 'api:public', 'auth', 'lily'],
+    authProviders: [],
+    homePath: '/',
+    loginPath: '/api/instrumentos/sso-login',
   },
 };

@@ -1,0 +1,19 @@
+---
+import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
+export const prerender = false;
+Astro.response.status = 404;
+---
+
+<InstrumentosLayout title="404 · No encontrado">
+  <div class="ins-container" style="padding: 5rem 1.5rem; text-align: center;">
+    <span class="ins-kicker">Error 404</span>
+    <h1 style="margin: 0.4rem 0 0.8rem; font-size: 2.2rem;">Página no encontrada</h1>
+    <p style="color: var(--ins-muted); margin-bottom: 1.5rem;">
+      Esta ruta no corresponde a ningún instrumento publicado ni a una categoría de Ética Instrumental.
+    </p>
+    <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
+      <a class="ins-btn ins-btn--primary" href="/">Ir a la Vitrina</a>
+      <a class="ins-btn" href="/etica">Ver Ética Instrumental</a>
+    </div>
+  </div>
+</InstrumentosLayout>

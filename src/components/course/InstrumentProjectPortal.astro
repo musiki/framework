@@ -1,0 +1,1276 @@
+---
+import NewEthicsTagModal from '../instrumentos/NewEthicsTagModal.astro';
+import {
+  getCourseProjectWorkspaceState,
+  resolvePortalViewer,
+  type CourseStudentOption,
+} from '../../lib/instrumentos-portal/service.ts';
+import {
+  ETHICS_DIMENSIONS,
+  ETHICS_DIMENSION_META,
+  INTERFACE_PROFILE_KEYS,
+  INTERFACE_PROFILE_LABELS,
+  MOAIE_AXIS_META,
+  type EthicsTagRecord,
+  type InstrumentProjectRecord,
+} from '../../lib/instrumentos-portal/types.ts';
+import type { MoaieAxis } from '../../lib/instruments/projection.ts';
+
+interface Props {
+  courseId?: string;
+  session?: { user?: { name?: string; email?: string; image?: string } } | null;
+  isTeacher?: boolean;
+  initialView?: 'form' | 'catedra';
+}
+
+const {
+  courseId: rawCourseId = 'i2',
+  session = null,
+  isTeacher: isTeacherProp = false,
+  initialView = 'form',
+} = Astro.props;
+
+const courseId = rawCourseId.toLowerCase() === 'i1' ? 'i1' : 'i2';
+const viewer = await resolvePortalViewer({
+  session,
+  cookieHeader: Astro.request.headers.get('cookie'),
+  courseId,
+});
+if (viewer && isTeacherProp) {
+  viewer.isTeacher = true;
+}
+
+const workspace = viewer
+  ? await getCourseProjectWorkspaceState(courseId, viewer)
+  : null;
+
+const isTeacherViewer = Boolean(isTeacherProp || viewer?.isTeacher);
+const effectiveView: 'form' | 'catedra' =
+  initialView === 'catedra' && isTeacherViewer ? 'catedra' : 'form';
+
+const students: CourseStudentOption[] = workspace?.students ?? [];
+const tags: EthicsTagRecord[] = workspace?.tags ?? [];
+const editableProjects: InstrumentProjectRecord[] = isTeacherViewer
+  ? (workspace?.allCourseProjects ?? [])
+  : (workspace?.myProjects ?? []);
+
+const isLocal = Astro.url.hostname === 'localhost' || Astro.url.hostname.endsWith('.localhost');
+const portalOrigin = isLocal
+  ? `http://instrumentos.localhost:${Astro.url.port || '4321'}`
+  : 'https://instrumentos.musiki.org.ar';
+
+const stateJson = JSON.stringify({
+  courseId,
+  isTeacher: isTeacherViewer,
+  portalOrigin,
+  viewer,
+  students,
+  tags,
+  projects: editableProjects,
+}).replace(/</g, '\\u003c');
+
+const moaieAxes: MoaieAxis[] = ['M', 'O', 'A', 'I', 'E'];
+---
+
+<section
+  class="ipp-root"
+  id="ipp-root"
+  data-course-id={courseId}
+  data-initial-view={effectiveView}
+>
+  <header class="ipp-header">
+    <div>
+      <span class="ipp-kicker">Trabajo Práctico · Base de Datos Obra-Instrumento ({courseId.toUpperCase()})</span>
+      <h1 class="ipp-title">Planilla de Proyecto Obra-Instrumento</h1>
+      <p class="ipp-subtitle">
+        Completá la ficha técnica, audiovisual (incluyendo obra y coloquio), las 4 dimensiones de <strong>Ética Instrumental (Tresch &amp; Dolan)</strong> con etiquetas repetibles y la puntuación <strong>MOAIE</strong>. Al aprobarse, se publica en <a href={portalOrigin} target="_blank" rel="noopener">instrumentos.musiki.org.ar ↗</a>.
+      </p>
+    </div>
+
+    <nav class="ipp-tabs">
+      <button
+        type="button"
+        class:list={['ipp-tab', { 'is-active': effectiveView === 'form' }]}
+        data-ipp-tab="form"
+      >
+        Planilla Data Entry
+      </button>
+      {isTeacherViewer && (
+        <button
+          type="button"
+          class:list={['ipp-tab', { 'is-active': effectiveView === 'catedra' }]}
+          data-ipp-tab="catedra"
+        >
+          Panel Cátedra ({workspace?.allCourseProjects.length ?? 0})
+        </button>
+      )}
+      <a class="ipp-tab ipp-tab--ext" href={portalOrigin} target="_blank" rel="noopener">
+        Vitrina Pública ↗
+      </a>
+    </nav>
+  </header>
+
+  {!viewer ? (
+    <div class="ipp-alert">
+      Debés iniciar sesión en Musiki para cargar o editar el proyecto de tu grupo.
+      <a href={`/login?redirect=${encodeURIComponent(Astro.url.pathname)}`} class="ipp-btn ipp-btn--primary">Iniciar sesión</a>
+    </div>
+  ) : (
+    <>
+      <p class="ipp-feedback" id="ipp-feedback" hidden role="status"></p>
+
+      <!-- ── VISTA 1: PLANILLA DATA ENTRY ──────────────────────────────── -->
+      <div class="ipp-pane" data-ipp-pane="form" hidden={effectiveView !== 'form'}>
+        <!-- Barra de selección de proyecto existente o nuevo -->
+        <div class="ipp-project-bar">
+          <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap; flex:1;">
+            <label for="ipp-project-select" style="font-size:0.8rem; font-weight:600;">Proyecto activo:</label>
+            <select id="ipp-project-select" class="ipp-select" style="max-width:340px;">
+              <option value="__new__">+ Crear nueva Obra-Instrumento…</option>
+              {editableProjects.map((p, idx) => (
+                <option value={p.id} selected={idx === 0}>
+                  {p.cohortGroup ? `[${p.cohortGroup}] ` : ''}{p.title} ({p.year}) — {p.status}
+                </option>
+              ))}
+            </select>
+            <span class="ipp-status-badge" id="ipp-status-badge">Borrador</span>
+            <a id="ipp-public-link" class="ipp-ext-pill" href={portalOrigin} target="_blank" rel="noopener" hidden>
+              Ver en instrumentos.musiki.org.ar ↗
+            </a>
+          </div>
+          <button type="button" class="ipp-btn ipp-btn--sm" id="ipp-new-btn">+ Nuevo</button>
+        </div>
+
+        <div id="ipp-teacher-feedback-banner" class="ipp-review-banner" hidden></div>
+
+        <form id="ipp-form" class="ipp-form" novalidate>
+          <input type="hidden" name="id" id="f-id" value="" />
+
+          <!-- SECCIÓN 1: IDENTIDAD, INTEGRANTES REGISTRADOS Y YAML BASE -->
+          <fieldset class="ipp-fieldset">
+            <legend>1. Identidad, Año e Integrantes registrados en Musiki</legend>
+
+            <div class="ipp-grid-3">
+              <div>
+                <label class="ipp-label" for="f-title">Nombre del instrumento *</label>
+                <input id="f-title" name="title" class="ipp-input" placeholder="Ej: Reminiscencias, Discófono, CítaraLab" required />
+              </div>
+              <div>
+                <label class="ipp-label" for="f-workTitle">Nombre de la obra</label>
+                <input id="f-workTitle" name="workTitle" class="ipp-input" placeholder="Ej: Discofonía (si difiere del instrumento)" />
+              </div>
+              <div>
+                <label class="ipp-label" for="f-aliases">Nombres previos / alias (separados por coma)</label>
+                <input id="f-aliases" name="aliases" class="ipp-input" placeholder="Ej: Cítararm, Supercitar" />
+              </div>
+            </div>
+
+            <div class="ipp-grid-4">
+              <div>
+                <label class="ipp-label" for="f-year">Año *</label>
+                <input id="f-year" name="year" type="number" min="2018" max="2035" value="2026" class="ipp-input" required />
+              </div>
+              <div>
+                <label class="ipp-label" for="f-cohortGroup">Grupo (G##)</label>
+                <input id="f-cohortGroup" name="cohortGroup" class="ipp-input" placeholder="Ej: G02" />
+              </div>
+              <div>
+                <label class="ipp-label" for="f-family">Familia organológica</label>
+                <input id="f-family" name="family" class="ipp-input" placeholder="Ej: Gamestrument / Cordófono aumentado" />
+              </div>
+              <div>
+                <label class="ipp-label" for="f-sh">Código Sachs-Hornbostel</label>
+                <input id="f-sh" name="sachsHornbostel" class="ipp-input" placeholder="Ej: 314.122 + 53" />
+              </div>
+            </div>
+
+            <div>
+              <label class="ipp-label" for="f-synopsis">Sinopsis breve (se muestra en el Hero y tarjetas de galería) *</label>
+              <textarea id="f-synopsis" name="synopsis" rows="2" class="ipp-textarea" placeholder="Síntesis de 1–2 oraciones sobre qué es la obra-instrumento y cómo opera." required></textarea>
+            </div>
+
+            <!-- Selector de alumnos registrados en Musiki -->
+            <div class="ipp-members-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; flex-wrap:wrap; margin-bottom:0.45rem;">
+                <label class="ipp-label" style="margin:0;">Integrantes del grupo (alumnos registrados en {courseId.toUpperCase()})</label>
+                <input type="search" id="ipp-student-filter" class="ipp-input" style="max-width:240px; padding:0.3rem 0.6rem; font-size:0.78rem;" placeholder="Filtrar estudiante…" />
+              </div>
+              <div class="ipp-students-checklist" id="ipp-students-checklist">
+                {students.length === 0 ? (
+                  <span style="font-size:0.8rem; opacity:0.7;">No se cargó padrón de inscriptos; escribí los nombres debajo.</span>
+                ) : (
+                  students.map((st) => (
+                    <label class="ipp-student-item" data-student-search={`${st.name} ${st.email}`.toLowerCase()}>
+                      <input type="checkbox" name="memberUserIds" value={st.id} />
+                      <span>{st.name}</span>
+                    </label>
+                  ))
+                )}
+              </div>
+              <div class="ipp-grid-2" style="margin-top:0.65rem;">
+                <div>
+                  <label class="ipp-label" for="f-memberNames">Nombres visibles / co-autores adicionales (separados por coma)</label>
+                  <input id="f-memberNames" name="memberNames" class="ipp-input" placeholder="Se autocompleta con los seleccionados; podés sumar nombres" />
+                </div>
+                <div>
+                  <label class="ipp-label" for="f-teachers">Docentes de la cátedra</label>
+                  <input id="f-teachers" name="teachers" class="ipp-input" value="Luciano Azzigotti, Agustín Salzano, Emanuel Juliá" />
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- SECCIÓN 2: MEDIA, OBRA, COLOQUIO Y ARCHIVOS -->
+          <fieldset class="ipp-fieldset">
+            <legend>2. Media, Video de Obra, Coloquio y Documentación</legend>
+            <p class="ipp-hint">Podés pegar links de YouTube/Drive/GitHub o subir archivos directo al almacenamiento CDN de Musiki (R2).</p>
+
+            <div class="ipp-grid-2">
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-heroImageUrl">Imagen principal / Poster (Hero &amp; Gallery)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-heroImageUrl" name="heroImageUrl" class="ipp-input" placeholder="https://… (.jpg / .png / .webp)" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir
+                    <input type="file" accept="image/*" hidden data-r2-target="f-heroImageUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-heroVideoUrl">Clip corto loop para el Hero (MP4 silencioso ~8s, opcional)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-heroVideoUrl" name="heroVideoUrl" class="ipp-input" placeholder="https://… (.mp4 liviano)" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir
+                    <input type="file" accept="video/mp4,video/webm" hidden data-r2-target="f-heroVideoUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-obraVideoUrl">Video de la Obra (YouTube / Vimeo o MP4) *</label>
+                <div class="ipp-upload-row">
+                  <input id="f-obraVideoUrl" name="obraVideoUrl" class="ipp-input" placeholder="https://youtu.be/…" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir MP4
+                    <input type="file" accept="video/mp4,video/webm" hidden data-r2-target="f-obraVideoUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-coloquioVideoUrl">Video del Coloquio de 8 min (YouTube o MP4) *</label>
+                <div class="ipp-upload-row">
+                  <input id="f-coloquioVideoUrl" name="coloquioVideoUrl" class="ipp-input" placeholder="https://youtu.be/…" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir MP4
+                    <input type="file" accept="video/mp4,video/webm" hidden data-r2-target="f-coloquioVideoUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-proyectoPdfUrl">Informe escrito del Proyecto (PDF)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-proyectoPdfUrl" name="proyectoPdfUrl" class="ipp-input" placeholder="https://…-PROYECTO.pdf" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir PDF
+                    <input type="file" accept="application/pdf" hidden data-r2-target="f-proyectoPdfUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-partituraPdfUrl">Partitura + Disposición Material (PDF)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-partituraPdfUrl" name="partituraPdfUrl" class="ipp-input" placeholder="https://…-PARTITURA.pdf" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir PDF
+                    <input type="file" accept="application/pdf" hidden data-r2-target="f-partituraPdfUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-vlogUrl">Vlog / Bitácora de proceso (PDF o URL)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-vlogUrl" name="vlogUrl" class="ipp-input" placeholder="Link a vlog, blog o PDF de proceso" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir PDF
+                    <input type="file" accept="application/pdf" hidden data-r2-target="f-vlogUrl" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="ipp-upload-field">
+                <label class="ipp-label" for="f-repoUrl">Carpeta /bin (Patches Max, TD, Godot, Arduino .zip o GitHub)</label>
+                <div class="ipp-upload-row">
+                  <input id="f-repoUrl" name="repoUrl" class="ipp-input" placeholder="https://github.com/… o .zip" />
+                  <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                    Subir ZIP
+                    <input type="file" accept=".zip,.maxpat" hidden data-r2-target="f-repoUrl" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="ipp-grid-2">
+              <div>
+                <label class="ipp-label" for="f-description">Presentación general del instrumento</label>
+                <textarea id="f-description" name="description" rows="4" class="ipp-textarea" placeholder="Descripción general del funcionamiento, puesta en escena y propuesta estética."></textarea>
+              </div>
+              <div>
+                <label class="ipp-label" for="f-acousticContent">Contenido acústico-organológico e hibridación</label>
+                <textarea id="f-acousticContent" name="acousticContent" rows="4" class="ipp-textarea" placeholder="Principio acústico, modos de vibración, captación, cadena de señal y decisiones de mapeo."></textarea>
+              </div>
+            </div>
+
+            <div>
+              <label class="ipp-label" for="f-galleryText">Galería de imágenes/diagramas adicionales (una por línea: <code>URL | Epígrafe</code>)</label>
+              <div class="ipp-upload-row" style="align-items:flex-start;">
+                <textarea id="f-galleryText" rows="2" class="ipp-textarea" placeholder="https://…/diagrama.jpg | Diagrama de cadena de señal"></textarea>
+                <label class="ipp-btn ipp-btn--sm ipp-upload-trigger">
+                  + Subir foto
+                  <input type="file" accept="image/*" hidden data-r2-append-gallery="f-galleryText" />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label class="ipp-label" for="f-aiAttribution">Declaración / Atribución de uso de IA (opcional)</label>
+              <input id="f-aiAttribution" name="aiAttribution" class="ipp-input" placeholder="Modelos utilizados, para qué etapas (código, patches, texto) y fecha." />
+            </div>
+          </fieldset>
+
+          <!-- SECCIÓN 3: PARTE 1 — ÉTICA INSTRUMENTAL (Tresch & Dolan, 2013) -->
+          <fieldset class="ipp-fieldset">
+            <legend>3. Parte I — Ética Instrumental (Tresch &amp; Dolan, 2013)</legend>
+            <p class="ipp-hint">
+              En cada dimensión desarrollá el análisis del instrumento y seleccioná todas las <strong>etiquetas repetibles</strong> que apliquen. Si tu proyecto inaugura una categoría nueva (ej. <em>gamestrument</em>), creala con el botón de esa sección explicando qué hace, qué ejemplo brinda y sus links.
+            </p>
+
+            <div class="ipp-ethics-blocks">
+              {ETHICS_DIMENSIONS.map((dim) => {
+                const meta = ETHICS_DIMENSION_META[dim];
+                const dimTags = tags.filter((t) => t.dimension === dim);
+                return (
+                  <div class="ipp-ethics-box" data-ethics-dim-box={dim} style={`--dim-color:${meta.accentColor}`}>
+                    <div class="ipp-ethics-box-head">
+                      <div>
+                        <span class="ipp-kicker" style={`color:${meta.accentColor}`}>
+                          {meta.order}. {meta.foucaultAxis} · {meta.treschDolanTerm}
+                        </span>
+                        <h3>{meta.title}</h3>
+                        <p>{meta.guidingQuestion}</p>
+                      </div>
+                      <button
+                        type="button"
+                        class="ipp-btn ipp-btn--sm"
+                        data-open-new-tag-modal
+                        data-dimension={dim}
+                      >
+                        + Crear categoría propia
+                      </button>
+                    </div>
+
+                    <textarea
+                      id={`f-ethics-${dim}`}
+                      rows="4"
+                      class="ipp-textarea"
+                      placeholder={meta.promptHint}
+                    ></textarea>
+
+                    <div class="ipp-tag-picker-label">Etiquetas repetibles en {meta.title}:</div>
+                    <div class="ipp-tag-picker" data-tag-picker={dim}>
+                      {dimTags.map((t) => (
+                        <label class="ipp-tag-pill" title={t.shortDef}>
+                          <input
+                            type="checkbox"
+                            data-ethics-tag-check
+                            data-tag-slug={t.slug}
+                            data-tag-dim={dim}
+                          />
+                          <span>#{t.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <!-- SECCIÓN 4: PARTE 2 — PUNTUACIÓN MOAIE -->
+          <fieldset class="ipp-fieldset">
+            <legend>4. Parte II — Modelo y Puntuación MOAIE</legend>
+            <p class="ipp-hint">
+              Puntuá el peso/innovación organológica de tu proyecto en cada eje MOAIE (0.00 a 1.00) y describí qué ocupa cada componente en tu sistema.
+            </p>
+
+            <div class="ipp-moaie-layout">
+              <div class="ipp-moaie-preview">
+                <svg viewBox="0 0 260 256" id="ipp-moaie-svg" class="ipp-moaie-svg">
+                  <polygon points="130,42 211.79,101.42 180.55,197.58 79.45,197.58 48.21,101.42" fill="rgba(16,185,129,0.04)" stroke="rgba(128,128,128,0.28)" stroke-width="1" />
+                  <polygon points="130,85 170.9,114.71 155.27,162.79 104.73,162.79 89.1,114.71" fill="none" stroke="rgba(128,128,128,0.2)" stroke-width="1" stroke-dasharray="3 3" />
+                  <polygon id="ipp-moaie-poly" points="130,85 170.9,114.71 155.27,162.79 104.73,162.79 89.1,114.71" fill="rgba(16,185,129,0.28)" stroke="#10b981" stroke-width="2.4" />
+                  <text x="130" y="24" text-anchor="middle" fill="currentColor" font-size="12" font-family="monospace">M</text>
+                  <text x="232" y="102" text-anchor="middle" fill="currentColor" font-size="12" font-family="monospace">O</text>
+                  <text x="195" y="220" text-anchor="middle" fill="currentColor" font-size="12" font-family="monospace">A</text>
+                  <text x="65" y="220" text-anchor="middle" fill="currentColor" font-size="12" font-family="monospace">I</text>
+                  <text x="28" y="102" text-anchor="middle" fill="currentColor" font-size="12" font-family="monospace">E</text>
+                </svg>
+
+                <label style="display:flex; align-items:center; gap:0.45rem; font-size:0.82rem; margin-top:0.5rem;">
+                  <input type="checkbox" id="f-moaieRecursive" />
+                  <span>Agenciamiento recursivo (retroalimentación entre salida y entrada)</span>
+                </label>
+
+                <details style="margin-top:0.85rem; font-size:0.8rem;">
+                  <summary style="cursor:pointer; font-weight:600;">Ajustar Perfil de Interfaz (10 ejes SOOG)</summary>
+                  <div class="ipp-profile-sliders">
+                    {INTERFACE_PROFILE_KEYS.map((key) => (
+                      <div class="ipp-slider-mini">
+                        <label for={`f-prof-${key}`}>{INTERFACE_PROFILE_LABELS[key]}</label>
+                        <input
+                          type="range"
+                          id={`f-prof-${key}`}
+                          data-prof-key={key}
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value="0.7"
+                        />
+                        <span data-prof-val={key}>0.70</span>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              </div>
+
+              <div class="ipp-moaie-inputs">
+                {moaieAxes.map((axis, idx) => (
+                  <div class="ipp-moaie-axis-row">
+                    <div class="ipp-moaie-slider-top">
+                      <strong>{MOAIE_AXIS_META[axis].label}</strong>
+                      <div style="display:flex; align-items:center; gap:0.5rem;">
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.02"
+                          value="0.75"
+                          id={`f-moaie-vec-${idx}`}
+                          data-moaie-idx={String(idx)}
+                        />
+                        <span class="ipp-moaie-num" id={`f-moaie-num-${idx}`}>0.75</span>
+                      </div>
+                    </div>
+                    <input
+                      id={`f-moaie-txt-${axis}`}
+                      class="ipp-input"
+                      placeholder={MOAIE_AXIS_META[axis].hint}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- SECCIÓN 5: EVALUACIÓN DOCENTE (solo visible a cátedra) + ACCIONES -->
+          {isTeacherViewer && (
+            <fieldset class="ipp-fieldset ipp-fieldset--teacher">
+              <legend>5. Curaduría y Evaluación Docente</legend>
+              <div class="ipp-grid-3">
+                <div>
+                  <label class="ipp-label" for="f-score">Nota numérica (opcional)</label>
+                  <input id="f-score" type="number" min="1" max="10" step="0.5" class="ipp-input" placeholder="1–10" />
+                </div>
+                <div style="display:flex; align-items:center; padding-top:1.3rem;">
+                  <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.86rem; font-weight:600;">
+                    <input type="checkbox" id="f-featured" />
+                    <span>Destacar en el Hero principal de instrumentos.musiki.org.ar</span>
+                  </label>
+                </div>
+                <div>
+                  <label class="ipp-label" for="f-teacherFeedback">Devolución de cátedra</label>
+                  <input id="f-teacherFeedback" class="ipp-input" placeholder="Observaciones para el grupo…" />
+                </div>
+              </div>
+            </fieldset>
+          )}
+
+          <div class="ipp-actions-bar">
+            <button type="button" class="ipp-btn" data-save-action="save_draft">💾 Guardar borrador</button>
+            <button type="button" class="ipp-btn ipp-btn--primary" data-save-action="submit">🚀 Entregar Proyecto Final</button>
+            {isTeacherViewer && (
+              <>
+                <button type="button" class="ipp-btn" data-save-action="needs_changes">↩ Pedir ajustes</button>
+                <button type="button" class="ipp-btn ipp-btn--publish" data-save-action="publish">🌐 Publicar en Vitrina</button>
+              </>
+            )}
+          </div>
+        </form>
+      </div>
+
+      <!-- ── VISTA 2: PANEL CÁTEDRA ────────────────────────────────────── -->
+      {isTeacherViewer && (
+        <div class="ipp-pane" data-ipp-pane="catedra" hidden={effectiveView !== 'catedra'}>
+          <div class="ipp-catedra-list">
+            {(workspace?.allCourseProjects ?? []).map((p) => (
+              <article class="ipp-catedra-card">
+                <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; flex-wrap:wrap;">
+                  <div>
+                    <span class="ipp-kicker">{p.cohortGroup || 'Sin grupo'} · {p.year} · Estado: {p.status.toUpperCase()}</span>
+                    <h3 style="margin:0.2rem 0;">{p.title}</h3>
+                    <p style="margin:0; font-size:0.82rem; opacity:0.8;">{p.memberNames.join(' · ')}</p>
+                  </div>
+                  <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                    <button type="button" class="ipp-btn ipp-btn--sm" data-edit-project-id={p.id}>
+                      Abrir en planilla
+                    </button>
+                    {p.status === 'published' && (
+                      <a class="ipp-btn ipp-btn--sm" href={`${portalOrigin}/${p.slug}`} target="_blank" rel="noopener">
+                        Ver ficha pública ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <p style="margin:0.55rem 0 0; font-size:0.85rem;">{p.synopsis}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  )}
+
+  <NewEthicsTagModal />
+  <script type="application/json" id="ipp-initial-state" set:html={stateJson}></script>
+</section>
+
+<script>
+  function bootInstrumentProjectPortal() {
+    const root = document.getElementById('ipp-root');
+    const stateEl = document.getElementById('ipp-initial-state');
+    if (!root || !stateEl || root.dataset.bound === 'true') return;
+    root.dataset.bound = 'true';
+    document.body.dataset.viewerSignedIn = 'true';
+
+    const state = JSON.parse(stateEl.textContent || '{}');
+    const projectsById = new Map<string, any>((state.projects || []).map((p: any) => [p.id, p]));
+    const feedbackEl = document.getElementById('ipp-feedback');
+    const selectEl = document.getElementById('ipp-project-select') as HTMLSelectElement | null;
+    const form = document.getElementById('ipp-form') as HTMLFormElement | null;
+
+    function showMsg(msg: string, isError = false) {
+      if (!feedbackEl) return;
+      feedbackEl.hidden = false;
+      feedbackEl.textContent = msg;
+      feedbackEl.dataset.error = isError ? 'true' : 'false';
+      feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Tabs
+    root.querySelectorAll<HTMLButtonElement>('[data-ipp-tab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.ippTab;
+        root.querySelectorAll('[data-ipp-tab]').forEach((b) => b.classList.toggle('is-active', b === tab));
+        root.querySelectorAll<HTMLElement>('[data-ipp-pane]').forEach((p) => {
+          p.hidden = p.dataset.ippPane !== target;
+        });
+      });
+    });
+
+    // Live MOAIE radar update
+    function redrawRadar() {
+      const cx = 130, cy = 128, r = 86;
+      const pts: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const slider = document.getElementById(`f-moaie-vec-${i}`) as HTMLInputElement | null;
+        const num = document.getElementById(`f-moaie-num-${i}`);
+        const val = Math.max(0.04, Math.min(1, Number(slider?.value || 0.5)));
+        if (num && slider) num.textContent = Number(slider.value).toFixed(2);
+        const angle = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+        pts.push(`${(cx + Math.cos(angle) * r * val).toFixed(1)},${(cy + Math.sin(angle) * r * val).toFixed(1)}`);
+      }
+      document.getElementById('ipp-moaie-poly')?.setAttribute('points', pts.join(' '));
+    }
+
+    root.querySelectorAll<HTMLInputElement>('[data-moaie-idx]').forEach((sl) => {
+      sl.addEventListener('input', redrawRadar);
+    });
+    root.querySelectorAll<HTMLInputElement>('[data-prof-key]').forEach((sl) => {
+      sl.addEventListener('input', () => {
+        const k = sl.dataset.profKey;
+        const out = root.querySelector(`[data-prof-val="${k}"]`);
+        if (out) out.textContent = Number(sl.value).toFixed(2);
+      });
+    });
+
+    // Student filter
+    document.getElementById('ipp-student-filter')?.addEventListener('input', (ev) => {
+      const q = ((ev.target as HTMLInputElement).value || '').trim().toLowerCase();
+      root.querySelectorAll<HTMLElement>('[data-student-search]').forEach((el) => {
+        el.hidden = Boolean(q && !(el.dataset.studentSearch || '').includes(q));
+      });
+    });
+
+    // Populate form with a project or blank
+    function loadProjectIntoForm(proj: any | null) {
+      if (!form) return;
+      const setVal = (id: string, v: unknown) => {
+        const el = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+        if (el) el.value = v == null ? '' : String(v);
+      };
+
+      setVal('f-id', proj?.id || '');
+      setVal('f-title', proj?.title || '');
+      setVal('f-workTitle', proj?.workTitle || '');
+      setVal('f-aliases', (proj?.aliases || []).join(', '));
+      setVal('f-year', proj?.year || 2026);
+      setVal('f-cohortGroup', proj?.cohortGroup || '');
+      setVal('f-family', proj?.family || '');
+      setVal('f-sh', proj?.sachsHornbostel || '');
+      setVal('f-synopsis', proj?.synopsis || '');
+      setVal('f-memberNames', (proj?.memberNames || []).join(', '));
+      setVal('f-teachers', (proj?.teachers || ['Luciano Azzigotti', 'Agustín Salzano', 'Emanuel Juliá']).join(', '));
+      setVal('f-heroImageUrl', proj?.heroImageUrl || '');
+      setVal('f-heroVideoUrl', proj?.heroVideoUrl || '');
+      setVal('f-obraVideoUrl', proj?.obraVideoUrl || '');
+      setVal('f-coloquioVideoUrl', proj?.coloquioVideoUrl || '');
+      setVal('f-proyectoPdfUrl', proj?.proyectoPdfUrl || '');
+      setVal('f-partituraPdfUrl', proj?.partituraPdfUrl || '');
+      setVal('f-vlogUrl', proj?.vlogUrl || '');
+      setVal('f-repoUrl', proj?.repoUrl || '');
+      setVal('f-description', proj?.description || '');
+      setVal('f-acousticContent', proj?.acousticContent || '');
+      setVal('f-aiAttribution', proj?.aiAttribution || '');
+      setVal(
+        'f-galleryText',
+        (proj?.gallery || []).map((g: any) => (g.caption ? `${g.url} | ${g.caption}` : g.url)).join('\n'),
+      );
+
+      for (const dim of ['disposicion_material', 'modo_mediacion', 'mapa_mediacion', 'teleologia']) {
+        setVal(`f-ethics-${dim}`, proj?.ethics?.[dim] || '');
+      }
+
+      const memberIds = new Set<string>(proj?.memberUserIds || (state.viewer?.id ? [state.viewer.id] : []));
+      root.querySelectorAll<HTMLInputElement>('input[name="memberUserIds"]').forEach((cb) => {
+        cb.checked = memberIds.has(cb.value);
+      });
+
+      const appliedSet = new Set<string>((proj?.appliedTags || []).map((t: any) => `${t.dimension}:${t.slug}`));
+      root.querySelectorAll<HTMLInputElement>('[data-ethics-tag-check]').forEach((cb) => {
+        cb.checked = appliedSet.has(`${cb.dataset.tagDim}:${cb.dataset.tagSlug}`);
+      });
+
+      const vec = proj?.moaieVector || [0.7, 0.7, 0.7, 0.7, 0.7];
+      ['M', 'O', 'A', 'I', 'E'].forEach((axis, i) => {
+        setVal(`f-moaie-vec-${i}`, vec[i] ?? 0.7);
+        setVal(`f-moaie-txt-${axis}`, proj?.moaieText?.[axis] || '');
+      });
+      const recEl = document.getElementById('f-moaieRecursive') as HTMLInputElement | null;
+      if (recEl) recEl.checked = Boolean(proj?.moaieRecursive);
+
+      root.querySelectorAll<HTMLInputElement>('[data-prof-key]').forEach((sl) => {
+        const k = sl.dataset.profKey || '';
+        const v = proj?.interfaceProfile?.[k] ?? 0.7;
+        sl.value = String(v);
+        const out = root.querySelector(`[data-prof-val="${k}"]`);
+        if (out) out.textContent = Number(v).toFixed(2);
+      });
+
+      setVal('f-score', proj?.score ?? '');
+      setVal('f-teacherFeedback', proj?.teacherFeedback || '');
+      const featEl = document.getElementById('f-featured') as HTMLInputElement | null;
+      if (featEl) featEl.checked = Boolean(proj?.featured);
+
+      const badge = document.getElementById('ipp-status-badge');
+      if (badge) badge.textContent = proj ? `Estado: ${proj.status.toUpperCase()}` : 'Nuevo borrador';
+
+      const pubLink = document.getElementById('ipp-public-link') as HTMLAnchorElement | null;
+      if (pubLink) {
+        if (proj?.status === 'published') {
+          pubLink.hidden = false;
+          pubLink.href = `${state.portalOrigin}/${proj.slug}`;
+        } else {
+          pubLink.hidden = true;
+        }
+      }
+
+      const banner = document.getElementById('ipp-teacher-feedback-banner');
+      if (banner) {
+        if (proj?.teacherFeedback) {
+          banner.hidden = false;
+          banner.textContent = `Devolución docente: ${proj.teacherFeedback}${proj.score != null ? ` (Nota: ${proj.score})` : ''}`;
+        } else {
+          banner.hidden = true;
+        }
+      }
+
+      redrawRadar();
+    }
+
+    // Initial load
+    if (selectEl && selectEl.value && selectEl.value !== '__new__') {
+      loadProjectIntoForm(projectsById.get(selectEl.value) || null);
+    } else {
+      loadProjectIntoForm(null);
+    }
+
+    selectEl?.addEventListener('change', () => {
+      if (selectEl.value === '__new__') loadProjectIntoForm(null);
+      else loadProjectIntoForm(projectsById.get(selectEl.value) || null);
+    });
+
+    document.getElementById('ipp-new-btn')?.addEventListener('click', () => {
+      if (selectEl) selectEl.value = '__new__';
+      loadProjectIntoForm(null);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>('[data-edit-project-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.editProjectId || '';
+        if (selectEl) selectEl.value = pid;
+        loadProjectIntoForm(projectsById.get(pid) || null);
+        const formTab = root.querySelector<HTMLButtonElement>('[data-ipp-tab="form"]');
+        formTab?.click();
+      });
+    });
+
+    // Listen to newly created custom EthicsTags from modal
+    window.addEventListener('ins:tag-created', (ev: Event) => {
+      const tag = (ev as CustomEvent).detail?.tag;
+      if (!tag) return;
+      const picker = root.querySelector(`[data-tag-picker="${tag.dimension}"]`);
+      if (!picker) return;
+      const lbl = document.createElement('label');
+      lbl.className = 'ipp-tag-pill';
+      lbl.title = tag.shortDef || '';
+      lbl.innerHTML = `<input type="checkbox" checked data-ethics-tag-check data-tag-slug="${tag.slug}" data-tag-dim="${tag.dimension}" /><span>#${tag.label}</span>`;
+      picker.appendChild(lbl);
+      showMsg(`Categoría #${tag.label} creada y seleccionada.`);
+    });
+
+    // Direct R2 file uploads
+    async function uploadToR2(file: File): Promise<string | null> {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('courseId', state.courseId || 'i2');
+      fd.append('year', (document.getElementById('f-year') as HTMLInputElement | null)?.value || '2026');
+      showMsg(`Subiendo ${file.name}…`);
+      const res = await fetch('/api/instrumentos/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        showMsg(data.error || 'Error subiendo archivo.', true);
+        return null;
+      }
+      showMsg(`Archivo subido: ${file.name}`);
+      return data.url;
+    }
+
+    root.querySelectorAll<HTMLInputElement>('input[data-r2-target]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const file = inp.files?.[0];
+        if (!file) return;
+        const url = await uploadToR2(file);
+        const targetId = inp.dataset.r2Target || '';
+        const dest = document.getElementById(targetId) as HTMLInputElement | null;
+        if (url && dest) dest.value = url;
+        inp.value = '';
+      });
+    });
+
+    root.querySelectorAll<HTMLInputElement>('input[data-r2-append-gallery]').forEach((inp) => {
+      inp.addEventListener('change', async () => {
+        const file = inp.files?.[0];
+        if (!file) return;
+        const url = await uploadToR2(file);
+        const targetId = inp.dataset.r2AppendGallery || '';
+        const dest = document.getElementById(targetId) as HTMLTextAreaElement | null;
+        if (url && dest) {
+          dest.value = dest.value.trim() ? `${dest.value.trim()}\n${url} | ${file.name}` : `${url} | ${file.name}`;
+        }
+        inp.value = '';
+      });
+    });
+
+    // Save / Submit / Publish
+    root.querySelectorAll<HTMLButtonElement>('[data-save-action]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!form) return;
+        const action = btn.dataset.saveAction || 'save_draft';
+        const getVal = (id: string) => ((document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value || '').trim();
+
+        const memberUserIds = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="memberUserIds"]:checked')).map((c) => c.value);
+        const tagAssignments = Array.from(root.querySelectorAll<HTMLInputElement>('[data-ethics-tag-check]:checked')).map((c) => ({
+          slug: c.dataset.tagSlug,
+          dimension: c.dataset.tagDim,
+          justification: '',
+        }));
+
+        const gallery = getVal('f-galleryText')
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .map((line) => {
+            const parts = line.split('|');
+            const url = parts[0].trim();
+            const caption = parts.slice(1).join('|').trim();
+            return {
+              url,
+              type: /\.(mp4|webm)(\?|$)/i.test(url) ? 'video' : 'image',
+              caption,
+            };
+          });
+
+        const interfaceProfile: Record<string, number> = {};
+        root.querySelectorAll<HTMLInputElement>('[data-prof-key]').forEach((sl) => {
+          if (sl.dataset.profKey) interfaceProfile[sl.dataset.profKey] = Number(sl.value);
+        });
+
+        const payload = {
+          action,
+          id: getVal('f-id') || null,
+          courseId: state.courseId,
+          title: getVal('f-title'),
+          workTitle: getVal('f-workTitle'),
+          aliases: getVal('f-aliases'),
+          year: Number(getVal('f-year') || 2026),
+          cohortGroup: getVal('f-cohortGroup'),
+          family: getVal('f-family'),
+          sachsHornbostel: getVal('f-sh'),
+          synopsis: getVal('f-synopsis'),
+          description: getVal('f-description'),
+          acousticContent: getVal('f-acousticContent'),
+          aiAttribution: getVal('f-aiAttribution'),
+          memberUserIds,
+          memberNames: getVal('f-memberNames'),
+          teachers: getVal('f-teachers'),
+          heroImageUrl: getVal('f-heroImageUrl'),
+          heroVideoUrl: getVal('f-heroVideoUrl'),
+          obraVideoUrl: getVal('f-obraVideoUrl'),
+          coloquioVideoUrl: getVal('f-coloquioVideoUrl'),
+          proyectoPdfUrl: getVal('f-proyectoPdfUrl'),
+          partituraPdfUrl: getVal('f-partituraPdfUrl'),
+          vlogUrl: getVal('f-vlogUrl'),
+          repoUrl: getVal('f-repoUrl'),
+          gallery,
+          ethics: {
+            disposicion_material: getVal('f-ethics-disposicion_material'),
+            modo_mediacion: getVal('f-ethics-modo_mediacion'),
+            mapa_mediacion: getVal('f-ethics-mapa_mediacion'),
+            teleologia: getVal('f-ethics-teleologia'),
+          },
+          tagAssignments,
+          moaieVector: [0, 1, 2, 3, 4].map((i) => Number(getVal(`f-moaie-vec-${i}`) || 0.5)),
+          moaieText: {
+            M: getVal('f-moaie-txt-M'),
+            O: getVal('f-moaie-txt-O'),
+            A: getVal('f-moaie-txt-A'),
+            I: getVal('f-moaie-txt-I'),
+            E: getVal('f-moaie-txt-E'),
+          },
+          moaieRecursive: Boolean((document.getElementById('f-moaieRecursive') as HTMLInputElement | null)?.checked),
+          interfaceProfile,
+          featured: Boolean((document.getElementById('f-featured') as HTMLInputElement | null)?.checked),
+          score: getVal('f-score'),
+          teacherFeedback: getVal('f-teacherFeedback'),
+        };
+
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/instrumentos/projects', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showMsg(data.error || 'No se pudo guardar el proyecto.', true);
+            return;
+          }
+          const saved = data.project;
+          if (saved) {
+            projectsById.set(saved.id, saved);
+            if (selectEl && !Array.from(selectEl.options).some((o) => o.value === saved.id)) {
+              const opt = document.createElement('option');
+              opt.value = saved.id;
+              opt.textContent = `${saved.cohortGroup ? `[${saved.cohortGroup}] ` : ''}${saved.title} (${saved.year}) — ${saved.status}`;
+              selectEl.appendChild(opt);
+            }
+            if (selectEl) selectEl.value = saved.id;
+            loadProjectIntoForm(saved);
+          }
+          showMsg(
+            action === 'publish'
+              ? `¡Proyecto publicado en ${state.portalOrigin}/${saved.slug}!`
+              : action === 'submit'
+                ? 'Proyecto entregado correctamente a la cátedra.'
+                : 'Cambios guardados.',
+          );
+        } catch {
+          showMsg('Error de red al guardar.', true);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    });
+  }
+
+  bootInstrumentProjectPortal();
+  document.addEventListener('astro:page-load', bootInstrumentProjectPortal);
+</script>
+
+<style>
+  .ipp-root {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 1rem 0 3rem;
+    color: var(--c-fg, #e5e7eb);
+  }
+  .ipp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+    margin-bottom: 1.2rem;
+  }
+  .ipp-kicker {
+    font-family: ui-monospace, monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #10b981;
+  }
+  .ipp-title {
+    margin: 0.2rem 0 0.35rem;
+    font-size: 1.65rem;
+  }
+  .ipp-subtitle {
+    margin: 0;
+    font-size: 0.88rem;
+    opacity: 0.82;
+    max-width: 680px;
+  }
+  .ipp-tabs {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+  .ipp-tab {
+    padding: 0.42rem 0.82rem;
+    border-radius: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    background: transparent;
+    color: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .ipp-tab.is-active {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: #10b981;
+    color: #10b981;
+    font-weight: 600;
+  }
+  .ipp-feedback {
+    padding: 0.7rem 0.95rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    font-size: 0.85rem;
+  }
+  .ipp-feedback[data-error="true"] {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+  .ipp-project-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    padding: 0.75rem 0.95rem;
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.08);
+    border: 1px solid rgba(128, 128, 128, 0.22);
+    margin-bottom: 1rem;
+  }
+  .ipp-status-badge {
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+  }
+  .ipp-ext-pill {
+    font-size: 0.78rem;
+    color: #10b981;
+    font-weight: 600;
+  }
+  .ipp-review-banner {
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: 8px;
+    border-left: 3px solid #eab308;
+    background: rgba(234, 179, 8, 0.1);
+    font-size: 0.86rem;
+  }
+  .ipp-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+  .ipp-fieldset {
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    border-radius: 12px;
+    padding: 1.15rem 1.25rem;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+  .ipp-fieldset--teacher {
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+  .ipp-fieldset legend {
+    padding: 0 0.5rem;
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: #10b981;
+  }
+  .ipp-hint {
+    margin: 0;
+    font-size: 0.82rem;
+    opacity: 0.78;
+  }
+  .ipp-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 0.85rem;
+  }
+  .ipp-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.85rem;
+  }
+  .ipp-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.85rem;
+  }
+  .ipp-label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    opacity: 0.82;
+    margin-bottom: 0.28rem;
+  }
+  .ipp-input,
+  .ipp-textarea,
+  .ipp-select {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border-radius: 7px;
+    border: 1px solid rgba(128, 128, 128, 0.32);
+    background: rgba(0, 0, 0, 0.16);
+    color: inherit;
+    font: inherit;
+    font-size: 0.86rem;
+  }
+  .ipp-upload-row {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+  .ipp-upload-trigger {
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .ipp-members-box {
+    padding: 0.85rem;
+    border-radius: 10px;
+    background: rgba(128, 128, 128, 0.06);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+  }
+  .ipp-students-checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 0.35rem;
+    max-height: 150px;
+    overflow-y: auto;
+    padding: 0.35rem;
+  }
+  .ipp-student-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .ipp-ethics-blocks {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 1rem;
+  }
+  .ipp-ethics-box {
+    padding: 0.95rem;
+    border-radius: 10px;
+    border: 1px solid rgba(128, 128, 128, 0.24);
+    border-top: 3px solid var(--dim-color);
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .ipp-ethics-box-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .ipp-ethics-box-head h3 {
+    margin: 0.1rem 0 0.2rem;
+    font-size: 1.08rem;
+  }
+  .ipp-ethics-box-head p {
+    margin: 0;
+    font-size: 0.78rem;
+    opacity: 0.78;
+  }
+  .ipp-tag-picker-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    opacity: 0.8;
+  }
+  .ipp-tag-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+  }
+  .ipp-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(128, 128, 128, 0.3);
+    font-size: 0.76rem;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ipp-tag-pill:has(input:checked) {
+    border-color: var(--dim-color);
+    background: rgba(16, 185, 129, 0.14);
+    font-weight: 600;
+  }
+  .ipp-moaie-layout {
+    display: grid;
+    grid-template-columns: minmax(250px, 310px) 1fr;
+    gap: 1.2rem;
+    align-items: start;
+  }
+  .ipp-moaie-svg {
+    width: 100%;
+    max-width: 250px;
+    display: block;
+    margin: 0 auto;
+  }
+  .ipp-moaie-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .ipp-moaie-axis-row {
+    padding: 0.6rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(128, 128, 128, 0.06);
+    border: 1px solid rgba(128, 128, 128, 0.2);
+  }
+  .ipp-moaie-slider-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.35rem;
+    font-size: 0.84rem;
+  }
+  .ipp-moaie-num {
+    font-family: ui-monospace, monospace;
+    font-size: 0.78rem;
+    min-width: 2.3rem;
+    text-align: right;
+  }
+  .ipp-profile-sliders {
+    margin-top: 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.32rem;
+  }
+  .ipp-slider-mini {
+    display: grid;
+    grid-template-columns: 118px 1fr 34px;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+  }
+  .ipp-actions-bar {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-top: 0.5rem;
+  }
+  .ipp-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.52rem 0.98rem;
+    border-radius: 8px;
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    background: rgba(128, 128, 128, 0.1);
+    color: inherit;
+    font-size: 0.84rem;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .ipp-btn--sm {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.76rem;
+  }
+  .ipp-btn--primary {
+    background: #10b981;
+    border-color: #10b981;
+    color: #04130d;
+    font-weight: 700;
+  }
+  .ipp-btn--publish {
+    background: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #031521;
+    font-weight: 700;
+  }
+  .ipp-catedra-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+  .ipp-catedra-card {
+    padding: 1rem;
+    border-radius: 10px;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    background: rgba(128, 128, 128, 0.05);
+  }
+  @media (max-width: 780px) {
+    .ipp-moaie-layout,
+    .ipp-ethics-blocks {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

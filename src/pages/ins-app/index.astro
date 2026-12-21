@@ -1,0 +1,721 @@
+---
+import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
+import MoaieRadarCard from '../../components/instrumentos/MoaieRadarCard.astro';
+import {
+  listEthicsTags,
+  listPublishedProjects,
+  resolvePortalViewer,
+} from '../../lib/instrumentos-portal/service.ts';
+import {
+  ETHICS_DIMENSIONS,
+  ETHICS_DIMENSION_META,
+} from '../../lib/instrumentos-portal/types.ts';
+
+export const prerender = false;
+
+const isIns = Astro.locals.tenant?.id === 'instrumentos';
+if (!isIns) Astro.response.status = 404;
+
+const viewer = isIns
+  ? await resolvePortalViewer({
+      session: Astro.locals.session as { user?: { email?: string; name?: string; image?: string } } | null,
+      cookieHeader: Astro.request.headers.get('cookie'),
+    })
+  : null;
+
+const [projects, tags] = isIns
+  ? await Promise.all([
+      listPublishedProjects(viewer?.id ?? null),
+      listEthicsTags(viewer?.id ?? null),
+    ])
+  : [[], []];
+
+const heroProjects = projects.filter((p) => p.featured).length > 0
+  ? projects.filter((p) => p.featured)
+  : projects.slice(0, 6);
+
+const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b - a);
+---
+
+{!isIns ? (
+  <html lang="es"><head><meta charset="utf-8" /><title>404</title></head><body><h1>Not found</h1></body></html>
+) : (
+  <InstrumentosLayout viewer={viewer} fullBleedHero={true} currentSection="vitrina">
+    <!-- 1. STICKY FULLSCREEN VIDEO-IMAGE HERO (estilo zzttp) -->
+    <section class="ins-hero-stage" id="ins-hero-stage" aria-label="Obras-instrumento destacadas">
+      {heroProjects.map((proj, idx) => (
+        <article
+          class:list={['ins-hero-slide', { 'is-active': idx === 0 }]}
+          data-hero-slide={String(idx)}
+        >
+          <div class="ins-hero-media">
+            {proj.heroVideoUrl ? (
+              <video
+                class="ins-hero-video"
+                src={proj.heroVideoUrl}
+                poster={proj.heroImageUrl}
+                autoplay
+                muted
+                loop
+                playsinline
+                preload={idx === 0 ? 'auto' : 'metadata'}
+              ></video>
+            ) : proj.heroImageUrl ? (
+              <img class="ins-hero-img" src={proj.heroImageUrl} alt={proj.title} />
+            ) : null}
+            <div class="ins-hero-scrim"></div>
+          </div>
+
+          <div class="ins-hero-overlay">
+            <div class="ins-hero-meta-row">
+              <span class="ins-pill" style="border-color:rgba(16,185,129,0.5); color:#a7f3d0;">
+                {proj.courseId.toUpperCase()} · {proj.year}{proj.cohortGroup ? ` · ${proj.cohortGroup}` : ''}
+              </span>
+              {proj.family && <span class="ins-pill">{proj.family}</span>}
+            </div>
+
+            <h1 class="ins-hero-title">
+              <a href={`/${proj.slug}`}>{proj.title}</a>
+              <span class="ins-hero-year">{proj.year}</span>
+            </h1>
+
+            <p class="ins-hero-synopsis">{proj.synopsis}</p>
+
+            <p class="ins-hero-authors">
+              {proj.memberNames.join(' · ')}
+            </p>
+
+            <div class="ins-hero-actions">
+              <a class="ins-btn ins-btn--primary" href={`/${proj.slug}`}>
+                Explorar instrumento →
+              </a>
+              {proj.coloquioVideoUrl && (
+                <a class="ins-btn" href={`/${proj.slug}#media-coloquio`}>
+                  ▶ Coloquio
+                </a>
+              )}
+              <a class="ins-btn" href="#gallery">
+                Ver galería ↓
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+
+      {heroProjects.length > 1 && (
+        <div class="ins-hero-controls" aria-label="Selector de proyectos destacados">
+          {heroProjects.map((proj, idx) => (
+            <button
+              type="button"
+              class:list={['ins-hero-dot', { 'is-active': idx === 0 }]}
+              data-hero-goto={String(idx)}
+            >
+              <span class="ins-hero-dot-num">0{idx + 1}</span>
+              <span class="ins-hero-dot-name">{proj.title}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+
+    <!-- 2. GALLERY DESLIZANDO + VITRINA FILTRABLE -->
+    <div class="ins-content-layer" id="gallery">
+      <div class="ins-container">
+        <header class="ins-section-header">
+          <div>
+            <span class="ins-kicker">Vitrina de Cátedras · Instrumento I &amp; II</span>
+            <h2 class="ins-section-title">Galería de Obras-Instrumento</h2>
+          </div>
+          <div class="ins-slider-nav">
+            <button type="button" class="ins-btn ins-btn--sm" data-gallery-scroll="-1" aria-label="Deslizar a la izquierda">←</button>
+            <button type="button" class="ins-btn ins-btn--sm" data-gallery-scroll="1" aria-label="Deslizar a la derecha">→</button>
+          </div>
+        </header>
+
+        <!-- Carrusel horizontal deslizable -->
+        <div class="ins-filmstrip" id="ins-filmstrip">
+          {projects.map((proj) => (
+            <article class="ins-slide-card" data-card-year={String(proj.year)} data-card-course={proj.courseId}>
+              <a href={`/${proj.slug}`} class="ins-slide-media">
+                {proj.heroImageUrl ? (
+                  <img src={proj.heroImageUrl} alt={proj.title} loading="lazy" />
+                ) : (
+                  <div class="ins-slide-placeholder">{proj.title}</div>
+                )}
+                {proj.heroVideoUrl && (
+                  <video
+                    class="ins-slide-hover-video"
+                    src={proj.heroVideoUrl}
+                    muted
+                    loop
+                    playsinline
+                    preload="none"
+                  ></video>
+                )}
+                <span class="ins-slide-badge">{proj.courseId.toUpperCase()} · {proj.year}</span>
+              </a>
+
+              <div class="ins-slide-body">
+                <div class="ins-slide-top">
+                  <div>
+                    <h3 class="ins-slide-title">
+                      <a href={`/${proj.slug}`}>{proj.title}</a>
+                    </h3>
+                    <p class="ins-slide-authors">{proj.memberNames.join(', ')}</p>
+                  </div>
+                  <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                </div>
+
+                <p class="ins-slide-synopsis">{proj.synopsis}</p>
+
+                <div class="ins-slide-tags">
+                  {proj.appliedTags.slice(0, 4).map((tag) => (
+                    <a
+                      href={`/etica/${tag.slug}`}
+                      class="ins-pill"
+                      style={`border-color:${ETHICS_DIMENSION_META[tag.dimension].accentColor}55; color:${ETHICS_DIMENSION_META[tag.dimension].accentColor};`}
+                    >
+                      #{tag.label}
+                    </a>
+                  ))}
+                  {proj.appliedTags.length > 4 && (
+                    <a href={`/${proj.slug}#etica`} class="ins-pill">+{proj.appliedTags.length - 4}</a>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        <!-- Filtros rápidos + Grilla completa -->
+        <section class="ins-archive-section">
+          <div class="ins-filter-bar">
+            <input
+              type="search"
+              id="ins-filter-q"
+              class="ins-input"
+              style="max-width:300px;"
+              placeholder="Buscar instrumento, autorx o etiqueta…"
+            />
+            <div class="ins-filter-pills">
+              <button type="button" class="ins-btn ins-btn--sm is-selected" data-filter-course="all">Todas</button>
+              <button type="button" class="ins-btn ins-btn--sm" data-filter-course="i1">Instrumento I</button>
+              <button type="button" class="ins-btn ins-btn--sm" data-filter-course="i2">Instrumento II</button>
+              {years.map((yr) => (
+                <button type="button" class="ins-btn ins-btn--sm" data-filter-year={String(yr)}>{yr}</button>
+              ))}
+            </div>
+          </div>
+
+          <div class="ins-archive-grid" id="ins-archive-grid">
+            {projects.map((proj) => (
+              <a
+                href={`/${proj.slug}`}
+                class="ins-card ins-archive-card"
+                data-proj-course={proj.courseId}
+                data-proj-year={String(proj.year)}
+                data-proj-search={`${proj.title} ${proj.workTitle} ${proj.aliases.join(' ')} ${proj.synopsis} ${proj.memberNames.join(' ')} ${proj.appliedTags.map((t) => t.label).join(' ')}`.toLowerCase()}
+              >
+                <div class="ins-archive-thumb">
+                  {proj.heroImageUrl && <img src={proj.heroImageUrl} alt={proj.title} loading="lazy" />}
+                </div>
+                <div class="ins-archive-info">
+                  <div style="display:flex; justify-content:space-between; gap:0.5rem; align-items:baseline;">
+                    <strong>{proj.title}</strong>
+                    <span class="ins-pill">{proj.courseId.toUpperCase()} · {proj.year}</span>
+                  </div>
+                  <p>{proj.synopsis}</p>
+                  <span class="ins-archive-members">{proj.memberNames.join(' · ')}</span>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <!-- 3. PUENTE A ÉTICA INSTRUMENTAL (Tresch & Dolan) -->
+        <section class="ins-ethics-hub">
+          <header class="ins-section-header">
+            <div>
+              <span class="ins-kicker">Tresch &amp; Dolan (2013) · Consenso de Pares</span>
+              <h2 class="ins-section-title">Dimensiones de la Ética Instrumental</h2>
+            </div>
+            <a class="ins-btn" href="/etica">Explorar taxonomía y foros ({tags.length} etiquetas) →</a>
+          </header>
+
+          <div class="ins-ethics-dims-grid">
+            {ETHICS_DIMENSIONS.map((dim) => {
+              const meta = ETHICS_DIMENSION_META[dim];
+              const dimTags = tags.filter((t) => t.dimension === dim).slice(0, 6);
+              return (
+                <div class="ins-card ins-dim-preview" style={`--dim-accent:${meta.accentColor}`}>
+                  <span class="ins-kicker" style={`color:${meta.accentColor}`}>0{meta.order} · {meta.foucaultAxis}</span>
+                  <h3>{meta.title}</h3>
+                  <p>{meta.guidingQuestion}</p>
+                  <div style="display:flex; flex-wrap:wrap; gap:0.35rem; margin-top:auto;">
+                    {dimTags.map((t) => (
+                      <a href={`/etica/${t.slug}`} class="ins-pill" style={`border-color:${meta.accentColor}44;`}>
+                        #{t.label} ({t.instrumentCount})
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      // 1. Sticky Hero rotation + scroll opacity fade (zzttp pattern)
+      const heroStage = document.getElementById('ins-hero-stage');
+      const slides = Array.from(document.querySelectorAll('[data-hero-slide]'));
+      const dots = Array.from(document.querySelectorAll('[data-hero-goto]'));
+      let activeIdx = 0;
+      let timer: number | null = null;
+
+      function setHeroSlide(nextIdx: number) {
+        if (slides.length === 0) return;
+        activeIdx = ((nextIdx % slides.length) + slides.length) % slides.length;
+        slides.forEach((el, i) => {
+          el.classList.toggle('is-active', i === activeIdx);
+          const vid = el.querySelector('video');
+          if (vid instanceof HTMLVideoElement) {
+            if (i === activeIdx) vid.play().catch(() => {});
+            else vid.pause();
+          }
+        });
+        dots.forEach((btn, i) => btn.classList.toggle('is-active', i === activeIdx));
+      }
+
+      function restartTimer() {
+        if (timer) window.clearInterval(timer);
+        if (slides.length > 1) {
+          timer = window.setInterval(() => setHeroSlide(activeIdx + 1), 8500);
+        }
+      }
+
+      dots.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number((btn as HTMLElement).dataset.heroGoto || '0');
+          setHeroSlide(idx);
+          restartTimer();
+        });
+      });
+      restartTimer();
+
+      window.addEventListener('scroll', () => {
+        if (!heroStage) return;
+        const ratio = Math.min(1, Math.max(0, window.scrollY / (window.innerHeight * 0.85)));
+        heroStage.style.setProperty('--hero-opacity', String((1 - ratio * 0.82).toFixed(3)));
+      }, { passive: true });
+
+      // 2. Filmstrip sliding controls + hover video preview
+      const filmstrip = document.getElementById('ins-filmstrip');
+      document.querySelectorAll('[data-gallery-scroll]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!filmstrip) return;
+          const dir = Number((btn as HTMLElement).dataset.galleryScroll || '1');
+          filmstrip.scrollBy({ left: dir * 440, behavior: 'smooth' });
+        });
+      });
+
+      document.querySelectorAll('.ins-slide-card').forEach((card) => {
+        const vid = card.querySelector('.ins-slide-hover-video');
+        if (!(vid instanceof HTMLVideoElement)) return;
+        card.addEventListener('mouseenter', () => {
+          vid.play().catch(() => {});
+          vid.classList.add('is-playing');
+        });
+        card.addEventListener('mouseleave', () => {
+          vid.pause();
+          vid.classList.remove('is-playing');
+        });
+      });
+
+      // 3. Live Archive filtering
+      const qInput = document.getElementById('ins-filter-q') as HTMLInputElement | null;
+      let activeCourse = 'all';
+      let activeYear = 'all';
+
+      function applyFilters() {
+        const q = (qInput?.value || '').trim().toLowerCase();
+        document.querySelectorAll<HTMLElement>('[data-proj-search]').forEach((card) => {
+          const matchCourse = activeCourse === 'all' || card.dataset.projCourse === activeCourse;
+          const matchYear = activeYear === 'all' || card.dataset.projYear === activeYear;
+          const matchQ = !q || (card.dataset.projSearch || '').includes(q);
+          card.hidden = !(matchCourse && matchYear && matchQ);
+        });
+      }
+
+      qInput?.addEventListener('input', applyFilters);
+      document.querySelectorAll<HTMLButtonElement>('[data-filter-course]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeCourse = btn.dataset.filterCourse || 'all';
+          activeYear = 'all';
+          document.querySelectorAll('[data-filter-course], [data-filter-year]').forEach((b) => b.classList.remove('is-selected'));
+          btn.classList.add('is-selected');
+          applyFilters();
+        });
+      });
+      document.querySelectorAll<HTMLButtonElement>('[data-filter-year]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const yr = btn.dataset.filterYear || 'all';
+          activeYear = activeYear === yr ? 'all' : yr;
+          document.querySelectorAll('[data-filter-year]').forEach((b) => b.classList.toggle('is-selected', (b as HTMLElement).dataset.filterYear === activeYear));
+          applyFilters();
+        });
+      });
+    </script>
+
+    <style>
+      .ins-hero-stage {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        min-height: 580px;
+        width: 100%;
+        overflow: hidden;
+        z-index: 0;
+        --hero-opacity: 1;
+        opacity: var(--hero-opacity);
+        background: #040507;
+      }
+      .ins-hero-slide {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.9s ease;
+      }
+      .ins-hero-slide.is-active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .ins-hero-media {
+        position: absolute;
+        inset: 0;
+      }
+      .ins-hero-video,
+      .ins-hero-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: saturate(1.05) contrast(1.04);
+      }
+      .ins-hero-scrim {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(circle at 22% 72%, rgba(7, 8, 11, 0.88) 0%, rgba(7, 8, 11, 0.45) 55%, rgba(7, 8, 11, 0.25) 100%),
+          linear-gradient(180deg, rgba(7, 8, 11, 0.5) 0%, rgba(7, 8, 11, 0.15) 45%, rgba(7, 8, 11, 0.96) 100%);
+      }
+      .ins-hero-overlay {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 5.5rem;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+      .ins-hero-meta-row {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+      }
+      .ins-hero-title {
+        margin: 0;
+        font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      .ins-hero-title a {
+        text-decoration: none;
+      }
+      .ins-hero-year {
+        font-size: 0.36em;
+        font-family: var(--ins-font-mono);
+        font-weight: 400;
+        color: var(--ins-accent);
+        margin-left: 0.55rem;
+        vertical-align: super;
+      }
+      .ins-hero-synopsis {
+        max-width: 720px;
+        margin: 0.9rem 0 0.65rem;
+        font-size: clamp(0.98rem, 1.35vw, 1.16rem);
+        color: #e5e7eb;
+        line-height: 1.5;
+      }
+      .ins-hero-authors {
+        margin: 0 0 1.35rem;
+        font-family: var(--ins-font-mono);
+        font-size: 0.8rem;
+        color: var(--ins-muted);
+      }
+      .ins-hero-actions {
+        display: flex;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+      }
+      .ins-hero-controls {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 1.4rem;
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+        display: flex;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+        z-index: 4;
+      }
+      .ins-hero-dot {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.36rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(7, 8, 11, 0.62);
+        backdrop-filter: blur(8px);
+        color: var(--ins-muted);
+        cursor: pointer;
+        font-size: 0.76rem;
+        transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      }
+      .ins-hero-dot.is-active {
+        border-color: var(--ins-accent);
+        color: #fff;
+        background: rgba(16, 185, 129, 0.18);
+      }
+      .ins-hero-dot-num {
+        font-family: var(--ins-font-mono);
+        color: var(--ins-accent);
+        font-size: 0.7rem;
+      }
+
+      /* ── Content Layer scrolling over Sticky Hero ────────────────── */
+      .ins-content-layer {
+        position: relative;
+        z-index: 2;
+        background: linear-gradient(180deg, rgba(7, 8, 11, 0.92) 0%, var(--ins-bg) 90px);
+        padding: 3.5rem 0 2rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .ins-section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.4rem;
+      }
+      .ins-section-title {
+        margin: 0.2rem 0 0;
+        font-size: 1.7rem;
+      }
+      .ins-slider-nav {
+        display: flex;
+        gap: 0.4rem;
+      }
+
+      /* ── Horizontal Sliding Filmstrip Gallery ────────────────────── */
+      .ins-filmstrip {
+        display: flex;
+        gap: 1.25rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding: 0.25rem 0 1.25rem;
+        scrollbar-width: thin;
+      }
+      .ins-slide-card {
+        flex: 0 0 min(420px, 86vw);
+        scroll-snap-align: start;
+        background: var(--ins-bg-card);
+        border: 1px solid var(--ins-border);
+        border-radius: 16px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+      }
+      .ins-slide-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(16, 185, 129, 0.45);
+      }
+      .ins-slide-media {
+        position: relative;
+        aspect-ratio: 16 / 9.5;
+        background: #050608;
+        display: block;
+        overflow: hidden;
+      }
+      .ins-slide-media img,
+      .ins-slide-hover-video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .ins-slide-hover-video {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+      }
+      .ins-slide-hover-video.is-playing {
+        opacity: 1;
+      }
+      .ins-slide-badge {
+        position: absolute;
+        top: 0.65rem;
+        left: 0.65rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(7, 8, 11, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        font-family: var(--ins-font-mono);
+        font-size: 0.68rem;
+        color: #a7f3d0;
+      }
+      .ins-slide-body {
+        padding: 1.1rem 1.2rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+        flex: 1;
+      }
+      .ins-slide-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+      .ins-slide-title {
+        margin: 0;
+        font-size: 1.22rem;
+      }
+      .ins-slide-title a {
+        text-decoration: none;
+      }
+      .ins-slide-authors {
+        margin: 0.2rem 0 0;
+        font-size: 0.77rem;
+        color: var(--ins-muted);
+      }
+      .ins-slide-synopsis {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #d1d5db;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ins-slide-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin-top: auto;
+      }
+
+      /* ── Filterable Archive & Ethics Hub ─────────────────────────── */
+      .ins-archive-section {
+        margin-top: 3rem;
+        padding-top: 2.2rem;
+        border-top: 1px solid var(--ins-border);
+      }
+      .ins-filter-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+      }
+      .ins-filter-pills {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: wrap;
+      }
+      .ins-filter-pills .is-selected {
+        border-color: var(--ins-accent);
+        background: rgba(16, 185, 129, 0.18);
+        color: #a7f3d0;
+      }
+      .ins-archive-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 1rem;
+      }
+      .ins-archive-card {
+        display: grid;
+        grid-template-columns: 112px 1fr;
+        gap: 0.9rem;
+        padding: 0.8rem;
+        text-decoration: none;
+        align-items: center;
+        transition: border-color 0.15s ease;
+      }
+      .ins-archive-card:hover {
+        border-color: var(--ins-border-strong);
+      }
+      .ins-archive-thumb {
+        aspect-ratio: 4 / 3;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #050608;
+      }
+      .ins-archive-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .ins-archive-info p {
+        margin: 0.3rem 0;
+        font-size: 0.8rem;
+        color: var(--ins-muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .ins-archive-members {
+        font-size: 0.72rem;
+        color: var(--ins-faint);
+        font-family: var(--ins-font-mono);
+      }
+
+      .ins-ethics-hub {
+        margin-top: 4rem;
+        padding-top: 2.5rem;
+        border-top: 1px solid var(--ins-border);
+      }
+      .ins-ethics-dims-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+        gap: 1rem;
+      }
+      .ins-dim-preview {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        border-top: 3px solid var(--dim-accent);
+      }
+      .ins-dim-preview h3 {
+        margin: 0.1rem 0;
+        font-size: 1.15rem;
+      }
+      .ins-dim-preview p {
+        margin: 0 0 0.75rem;
+        font-size: 0.83rem;
+        color: var(--ins-muted);
+      }
+    </style>
+  </InstrumentosLayout>
+)}

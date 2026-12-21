@@ -1,0 +1,135 @@
+---
+import '../styles/instrumentos-portal.css';
+import type { PortalViewer } from '../lib/instrumentos-portal/service.ts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  viewer?: PortalViewer | null;
+  fullBleedHero?: boolean;
+  currentSection?: 'vitrina' | 'etica' | 'moaie' | 'acerca';
+}
+
+const {
+  title,
+  description = 'Vitrina pública de obras-instrumento, Ética Instrumental (Tresch & Dolan) y grafo organológico MOAIE · Cátedras Instrumento I y II (Musiki).',
+  viewer = null,
+  fullBleedHero = false,
+  currentSection = 'vitrina',
+} = Astro.props;
+
+const pageTitle = title ? `${title} · Instrumentos Musiki` : 'Instrumentos · Vitrina Organológica Musiki';
+const currentPath = Astro.originPathname || Astro.url.pathname || '/';
+const isLocal = Astro.url.hostname === 'localhost' || Astro.url.hostname.endsWith('.localhost');
+const musikiBase = isLocal ? `http://localhost:${Astro.url.port || '4321'}` : 'https://musiki.org.ar';
+const loginHref = `/api/instrumentos/sso?action=login&returnTo=${encodeURIComponent(currentPath)}`;
+const logoutHref = `/api/instrumentos/sso?action=logout&returnTo=${encodeURIComponent(currentPath)}`;
+---
+
+<!doctype html>
+<html lang="es" class="ins-html">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/logo-musiki.png" />
+  </head>
+  <body class="ins-body" data-viewer-signed-in={viewer ? 'true' : 'false'} data-login-href={loginHref}>
+    <header class="ins-header">
+      <a class="ins-brand" href="/">
+        <span class="ins-brand-mark">Instrumentos</span>
+        <span class="ins-brand-sub">musiki.org.ar</span>
+      </a>
+
+      <nav class="ins-nav" aria-label="Navegación principal">
+        <a class="ins-nav-link" href="/" aria-current={currentSection === 'vitrina' ? 'page' : undefined}>Vitrina</a>
+        <a class="ins-nav-link" href="/etica" aria-current={currentSection === 'etica' ? 'page' : undefined}>Ética Instrumental</a>
+        <a class="ins-nav-link" href="/moaie" aria-current={currentSection === 'moaie' ? 'page' : undefined}>Grafo MOAIE</a>
+        <a class="ins-nav-cta" href={`${musikiBase}/i2/proyecto`} title="Planilla de carga de Proyecto en Musiki (i1 / i2)">
+          + Subir Proyecto
+        </a>
+
+        {viewer ? (
+          <span class="ins-user-chip">
+            <span class="ins-user-dot" aria-hidden="true"></span>
+            <span>{viewer.name}</span>
+            <a class="ins-user-logout" href={logoutHref} title="Cerrar sesión en Instrumentos">×</a>
+          </span>
+        ) : (
+          <a class="ins-nav-link" href={loginHref}>Ingresar</a>
+        )}
+      </nav>
+    </header>
+
+    <main class:list={['ins-main', { 'ins-main--padded': !fullBleedHero }]}>
+      <slot />
+    </main>
+
+    <footer class="ins-footer">
+      <div class="ins-footer-inner">
+        <div>
+          <strong>instrumentos.musiki.org.ar</strong> · Cátedras de Instrumento I &amp; II · Organología Especulativa, Ética Instrumental (Tresch &amp; Dolan) y Modelo MOAIE.
+        </div>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+          <a href="/etica">Taxonomía Ética</a>
+          <a href="/moaie">Radar MOAIE</a>
+          <a href={`${musikiBase}/i1/proyecto`}>Planilla I1</a>
+          <a href={`${musikiBase}/i2/proyecto`}>Planilla I2</a>
+          <a href={musikiBase}>Musiki LMS</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Global Reddit-style vote handler for any `.ins-vote[data-vote-type][data-vote-id]`
+      document.addEventListener('click', async (ev) => {
+        const target = ev.target instanceof HTMLElement ? ev.target.closest('[data-vote-dir]') : null;
+        if (!(target instanceof HTMLButtonElement)) return;
+        const container = target.closest('[data-vote-type][data-vote-id]');
+        if (!(container instanceof HTMLElement)) return;
+
+        const signedIn = document.body.dataset.viewerSignedIn === 'true';
+        if (!signedIn) {
+          const loginHref = document.body.dataset.loginHref || '/api/instrumentos/sso?action=login';
+          window.location.href = loginHref;
+          return;
+        }
+
+        const targetType = container.dataset.voteType;
+        const targetId = container.dataset.voteId;
+        const dir = Number(target.dataset.voteDir);
+        const currentVote = Number(container.dataset.myVote || '0');
+        const nextValue = currentVote === dir ? 0 : dir;
+
+        target.disabled = true;
+        try {
+          const res = await fetch('/api/instrumentos/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ targetType, targetId, value: nextValue }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            alert(data.error || 'No se pudo registrar el voto.');
+            return;
+          }
+          if (data.stats) {
+            container.dataset.myVote = String(data.stats.myVote);
+            const scoreEl = container.querySelector('[data-vote-score]');
+            if (scoreEl) scoreEl.textContent = String(data.stats.voteScore);
+            const upBtn = container.querySelector('[data-vote-dir="1"]');
+            const downBtn = container.querySelector('[data-vote-dir="-1"]');
+            upBtn?.classList.toggle('is-up', data.stats.myVote === 1);
+            downBtn?.classList.toggle('is-down', data.stats.myVote === -1);
+          }
+        } catch {
+          alert('Error de red al registrar el voto.');
+        } finally {
+          target.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

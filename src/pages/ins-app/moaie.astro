@@ -1,0 +1,49 @@
+---
+import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
+import { SOOG_DASHBOARD_LABELS_ES } from '../../lib/instruments/courses.ts';
+import { resolvePortalViewer } from '../../lib/instrumentos-portal/service.ts';
+
+export const prerender = false;
+
+const isIns = Astro.locals.tenant?.id === 'instrumentos';
+if (!isIns) Astro.response.status = 404;
+
+const viewer = isIns
+  ? await resolvePortalViewer({
+      session: Astro.locals.session as { user?: { email?: string; name?: string; image?: string } } | null,
+      cookieHeader: Astro.request.headers.get('cookie'),
+    })
+  : null;
+---
+
+{!isIns ? (
+  <html lang="es"><head><meta charset="utf-8" /><title>404</title></head><body><h1>Not found</h1></body></html>
+) : (
+  <InstrumentosLayout
+    title="Grafo y Radar MOAIE"
+    description="Comparador interactivo MOAIE unificando los proyectos de estudiantes con el corpus de organología especulativa SOOG."
+    viewer={viewer}
+    currentSection="moaie"
+  >
+    <div class="ins-container">
+      <header style="padding: 1rem 0 1.4rem; border-bottom: 1px solid var(--ins-border); margin-bottom: 1.25rem;">
+        <span class="ins-kicker">Organología Especulativa · Corpus SOOG + Cátedras Instrumento</span>
+        <h1 style="margin: 0.2rem 0 0.4rem; font-size: 2rem;">Explorador y Comparador MOAIE</h1>
+        <p style="margin: 0; color: var(--ins-muted); font-size: 0.92rem; max-width: 780px;">
+          Superponé los vectores MOAIE (Materialidad, Objeto, Agente, Interacción, Entorno) y perfiles de interfaz de las obras-instrumento realizadas en cátedra junto con los instrumentos históricos, contemporáneos y ficcionales de nuestra base de datos.
+        </p>
+      </header>
+
+      <div class="ins-card" style="padding: 1rem; --soog-sidebar-height: 76vh;">
+        <soog-dashboard
+          mode="full"
+          src="/api/instrumentos/soog-feed"
+          title={SOOG_DASHBOARD_LABELS_ES.title}
+          labels={JSON.stringify(SOOG_DASHBOARD_LABELS_ES)}
+        ></soog-dashboard>
+      </div>
+    </div>
+
+    <script type="module" src="/vendor/soog-dashboard/soog-dashboard.js" is:inline></script>
+  </InstrumentosLayout>
+)}
