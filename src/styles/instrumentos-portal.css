@@ -73,6 +73,7 @@ html.ins-html, body.ins-body {
   width: auto;
   display: block;
   filter: brightness(0) invert(1);
+  transform: translateY(10px);
 }
 
 .ins-brand {
