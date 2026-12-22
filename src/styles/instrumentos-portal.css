@@ -445,12 +445,155 @@ html.ins-html, body.ins-body {
   padding: 1.5rem;
 }
 
-@media (max-width: 768px) {
+.ins-mob-toggle {
+  display: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+.ins-mob-bars,
+.ins-mob-bars::before,
+.ins-mob-bars::after {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: currentColor;
+  border-radius: 2px;
+  position: relative;
+  transition: transform 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+}
+
+.ins-mob-bars::before,
+.ins-mob-bars::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.ins-mob-bars::before {
+  top: -7px;
+}
+
+.ins-mob-bars::after {
+  top: 7px;
+}
+
+.ins-mob-toggle.is-open .ins-mob-bars {
+  background: transparent;
+}
+
+.ins-mob-toggle.is-open .ins-mob-bars::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+
+.ins-mob-toggle.is-open .ins-mob-bars::after {
+  top: 0;
+  transform: rotate(-45deg);
+}
+
+.ins-mob-drawer {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: rgba(7, 8, 11, 0.97);
+  backdrop-filter: blur(16px);
+  padding: 5.2rem 1.35rem 2.5rem;
+  overflow-y: auto;
+}
+
+.ins-mob-drawer[hidden] {
+  display: none !important;
+}
+
+body.ins-mob-open {
+  overflow: hidden;
+}
+
+.ins-mob-drawer-inner {
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ins-mob-acc {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-bottom: 0.75rem;
+}
+
+.ins-mob-acc summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.ins-mob-acc summary::-webkit-details-marker {
+  display: none;
+}
+
+.ins-mob-acc summary::after {
+  content: '+';
+  font-family: var(--ins-font-mono);
+  font-size: 1.15rem;
+  color: var(--ins-accent);
+}
+
+.ins-mob-acc[open] summary::after {
+  content: '−';
+}
+
+.ins-mob-acc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem 0 0.25rem 0.4rem;
+}
+
+.ins-mob-link {
+  display: block;
+  padding: 0.55rem 0.3rem;
+  font-size: 0.95rem;
+  color: var(--ins-muted);
+  text-decoration: none;
+}
+
+.ins-mob-link:hover,
+.ins-mob-link:active {
+  color: #fff;
+}
+
+.ins-mob-link.is-accent {
+  color: #a7f3d0;
+  font-weight: 600;
+}
+
+@media (max-width: 768px), (max-width: 900px) and (orientation: portrait) {
   .ins-header {
-    padding: 0.6rem 0.9rem;
+    padding: 0.65rem 1rem;
   }
   .ins-brand-sub {
     display: none;
+  }
+  .ins-nav {
+    display: none;
+  }
+  .ins-mob-toggle {
+    display: inline-flex;
   }
   .ins-container {
     padding: 0 1rem;

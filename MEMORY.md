@@ -1,3 +1,9 @@
+## 2026-12-22 — Regla UI MODI / `instrumentos.musiki.org.ar`
+
+- **Sin cajas/bordes gratuitos**: NO envolver logos flotantes (p. ej. logo UNTREF), glifos de grafos circulares (MOAIE + Interfaz en Hero) ni flechas/controles mínimos en `background`, `border` ni `pill` innecesarios — deben flotar limpios sobre el fondo.
+- **Diagrama polar de Interfaz (`4int`)**: renderizar como **una sola forma orgánica unificada** (curva suave cerrada sin porciones ni bordes internos) con `fill` multi-gradiente que refleje los ejes dominantes de cada instrumento.
+- **Hero MODI**: botones `Explorar`, `Escuchar` (fade 1s ocultando comandos y reproduciendo video de obra a pantalla completa), `Coloquio` (idem), flecha mínima `↓` en bottom-left para galería, puntitos mínimos para selector de slides, logo UNTREF flotando bottom-right que viaja al footer, y menú mobile portrait full-window con acordeón.
+
 ## 2026-12-21 — Portal `instrumentos.musiki.org.ar` + Planillas `Proyecto` (`i1` / `i2`)
 
 - **Tenant y subdominio `instrumentos.musiki.org.ar`** (`src/lib/tenant/{tenants,routes,request}.ts`, `src/middleware.ts`, `ops/caddy/Caddyfile.example`): tenant `instrumentos` con montura interna `/ins-app/*`, rutas `/`, `/<slug>`, `/etica`, `/etica/<slug>`, `/moaie` y puente SSO HMAC (`src/lib/instrumentos-portal/sso.ts`, `src/pages/api/instrumentos/sso.ts`).

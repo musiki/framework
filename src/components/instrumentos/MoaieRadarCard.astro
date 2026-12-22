@@ -73,14 +73,10 @@ const bareTitle = axes.map((ax, i) => `${ax}: ${(vector[i] ?? 0).toFixed(2)}`).j
 {bare ? (
   <svg viewBox="0 0 260 256" class="ins-moaie-bare" role="img" aria-label={`MOAIE: ${bareTitle}`}>
     <title>MOAIE · {bareTitle}</title>
-    <circle cx={cx} cy={cy} r={radius} fill="rgba(7,8,11,0.45)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
-    <circle cx={cx} cy={cy} r={radius * 0.5} fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.4" stroke-dasharray="4 4" />
+    <circle cx={cx} cy={cy} r={radius} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+    <polygon points={dataPolygon} fill="rgba(16,185,129,0.42)" stroke="#10b981" stroke-width="2.2" />
     {axisVertices.map((v) => (
-      <line x1={cx} y1={cy} x2={v.outer.x} y2={v.outer.y} stroke={v.color} stroke-opacity="0.35" stroke-width="1.4" />
-    ))}
-    <polygon points={dataPolygon} fill="rgba(16,185,129,0.34)" stroke="#10b981" stroke-width="2.6" />
-    {axisVertices.map((v) => (
-      <circle cx={v.dotPt.x} cy={v.dotPt.y} r="6.2" fill={v.color} stroke="#07080b" stroke-width="1.8" />
+      <circle cx={v.dotPt.x} cy={v.dotPt.y} r="5.5" fill={v.color} />
     ))}
   </svg>
 ) : compact ? (

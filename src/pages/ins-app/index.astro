@@ -10,6 +10,7 @@ import {
 import {
   ETHICS_DIMENSIONS,
   ETHICS_DIMENSION_META,
+  extractYouTubeId,
 } from '../../lib/instrumentos-portal/types.ts';
 
 export const prerender = false;
@@ -98,32 +99,64 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
 
             <div class="ins-hero-actions">
               <a class="ins-btn ins-btn--primary" href={`/${proj.slug}`}>
-                Explorar instrumento →
+                Explorar
               </a>
-              {proj.coloquioVideoUrl && (
-                <a class="ins-btn" href={`/${proj.slug}#media-coloquio`}>
-                  ▶ Coloquio
-                </a>
+              {proj.obraVideoUrl && (
+                <button
+                  type="button"
+                  class="ins-btn"
+                  data-hero-play-url={proj.obraVideoUrl}
+                  data-hero-play-yt={extractYouTubeId(proj.obraVideoUrl) || ''}
+                  data-hero-play-label={`${proj.title} · Obra`}
+                >
+                  ▶ Escuchar
+                </button>
               )}
-              <a class="ins-btn" href="#gallery">
-                Ver galería ↓
-              </a>
+              {proj.coloquioVideoUrl && (
+                <button
+                  type="button"
+                  class="ins-btn"
+                  data-hero-play-url={proj.coloquioVideoUrl}
+                  data-hero-play-yt={extractYouTubeId(proj.coloquioVideoUrl) || ''}
+                  data-hero-play-label={`${proj.title} · Coloquio`}
+                >
+                  ▶ Coloquio
+                </button>
+              )}
             </div>
           </div>
         </article>
       ))}
 
+      <!-- Capa de reproducción inmersiva (fade 1s para Escuchar / Coloquio) -->
+      <div class="ins-hero-player-stage" id="ins-hero-player-stage" aria-hidden="true">
+        <div class="ins-hero-player-mount" id="ins-hero-player-mount"></div>
+        <div class="ins-hero-player-bar">
+          <span class="ins-hero-player-title" id="ins-hero-player-title"></span>
+          <button type="button" class="ins-hero-player-close" id="ins-hero-player-close" aria-label="Cerrar video y volver al inicio">
+            ✕ Volver
+          </button>
+        </div>
+      </div>
+
+      <!-- Flecha mínima abajo a la izquierda para ir a la galería -->
+      <a class="ins-hero-down" href="#gallery" aria-label="Bajar a la galería" title="Ver galería">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="12" y1="4" x2="12" y2="19"></line>
+          <polyline points="6 13 12 19 18 13"></polyline>
+        </svg>
+      </a>
+
       {heroProjects.length > 1 && (
-        <div class="ins-hero-controls" aria-label="Selector de proyectos destacados">
+        <div class="ins-hero-dots" aria-label="Selector de obras destacadas">
           {heroProjects.map((proj, idx) => (
             <button
               type="button"
-              class:list={['ins-hero-dot', { 'is-active': idx === 0 }]}
+              class:list={['ins-hero-dot-pip', { 'is-active': idx === 0 }]}
               data-hero-goto={String(idx)}
-            >
-              <span class="ins-hero-dot-num">0{idx + 1}</span>
-              <span class="ins-hero-dot-name">{proj.title}</span>
-            </button>
+              aria-label={proj.title}
+              title={`${proj.title} (${proj.year})`}
+            ></button>
           ))}
         </div>
       )}
@@ -323,7 +356,7 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
 
       function restartTimer() {
         if (timer) window.clearInterval(timer);
-        if (slides.length > 1) {
+        if (slides.length > 1 && !heroStage?.classList.contains('is-listening')) {
           timer = window.setInterval(() => setHeroSlide(activeIdx + 1), 8500);
         }
       }
@@ -336,6 +369,75 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         });
       });
       restartTimer();
+
+      // 1a. Escuchar / Coloquio immersive full-bleed 1s fade playback
+      const playerStage = document.getElementById('ins-hero-player-stage');
+      const playerMount = document.getElementById('ins-hero-player-mount');
+      const playerTitle = document.getElementById('ins-hero-player-title');
+      const playerClose = document.getElementById('ins-hero-player-close');
+
+      function openHeroPlayer(url: string, ytId: string, label: string) {
+        if (!heroStage || !playerStage || !playerMount) return;
+        if (timer) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+        slides.forEach((el) => {
+          const v = el.querySelector('video');
+          if (v instanceof HTMLVideoElement) v.pause();
+        });
+        playerMount.innerHTML = '';
+        if (ytId) {
+          const iframe = document.createElement('iframe');
+          iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0&modestbranding=1`;
+          iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+          iframe.allowFullscreen = true;
+          iframe.title = label;
+          iframe.className = 'ins-hero-player-frame';
+          playerMount.appendChild(iframe);
+        } else {
+          const vid = document.createElement('video');
+          vid.src = url;
+          vid.controls = true;
+          vid.autoplay = true;
+          vid.playsInline = true;
+          vid.className = 'ins-hero-player-frame';
+          playerMount.appendChild(vid);
+        }
+        if (playerTitle) playerTitle.textContent = label;
+        heroStage.classList.add('is-listening');
+        document.body.classList.add('ins-hero-listening');
+        playerStage.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeHeroPlayer() {
+        if (!heroStage || !playerStage || !playerMount) return;
+        heroStage.classList.remove('is-listening');
+        document.body.classList.remove('ins-hero-listening');
+        playerStage.setAttribute('aria-hidden', 'true');
+        window.setTimeout(() => {
+          if (!heroStage.classList.contains('is-listening')) {
+            playerMount.innerHTML = '';
+          }
+        }, 1050);
+        setHeroSlide(activeIdx);
+        restartTimer();
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('[data-hero-play-url]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const url = btn.dataset.heroPlayUrl || '';
+          const ytId = btn.dataset.heroPlayYt || '';
+          const label = btn.dataset.heroPlayLabel || '';
+          if (url) openHeroPlayer(url, ytId, label);
+        });
+      });
+      playerClose?.addEventListener('click', closeHeroPlayer);
+      document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && heroStage?.classList.contains('is-listening')) {
+          closeHeroPlayer();
+        }
+      });
 
       window.addEventListener('scroll', () => {
         if (!heroStage) return;
@@ -481,18 +583,15 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
       .ins-hero-glyphs {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        padding: 0.35rem 0.55rem;
-        border-radius: 999px;
-        background: rgba(7, 8, 11, 0.54);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        backdrop-filter: blur(8px);
+        gap: 0.55rem;
+        background: transparent;
+        border: 0;
+        padding: 0;
         text-decoration: none;
-        transition: transform 0.18s ease, border-color 0.18s ease;
+        transition: transform 0.18s ease, opacity 0.18s ease;
       }
       .ins-hero-glyphs:hover {
-        transform: scale(1.04);
-        border-color: rgba(16, 185, 129, 0.55);
+        transform: scale(1.06);
       }
       .ins-floating-untref {
         position: fixed;
@@ -501,28 +600,136 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         z-index: 60;
         display: inline-flex;
         align-items: center;
-        padding: 0.36rem 0.62rem;
-        border-radius: 999px;
-        background: rgba(7, 8, 11, 0.62);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(8px);
-        opacity: 0.82;
-        transition: opacity 0.25s ease, transform 0.28s ease;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        opacity: 0.78;
+        transition: opacity 0.35s ease, transform 0.35s ease;
       }
       .ins-floating-untref:hover {
         opacity: 1;
         transform: translateY(-2px);
       }
-      .ins-floating-untref.is-docked {
+      .ins-floating-untref.is-docked,
+      :global(body.ins-hero-listening) .ins-floating-untref {
         opacity: 0;
-        transform: translateY(14px);
+        transform: translateY(12px);
         pointer-events: none;
       }
       .ins-floating-untref img {
         height: 20px;
         width: auto;
         display: block;
-        filter: brightness(0) invert(1);
+        filter: brightness(0) invert(1) drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+      }
+      .ins-hero-overlay {
+        transition: opacity 1s ease;
+      }
+      .ins-hero-stage.is-listening .ins-hero-overlay,
+      .ins-hero-stage.is-listening .ins-hero-dots,
+      .ins-hero-stage.is-listening .ins-hero-down {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ins-hero-player-stage {
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1s ease;
+      }
+      .ins-hero-stage.is-listening .ins-hero-player-stage {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .ins-hero-player-mount,
+      .ins-hero-player-frame {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+        object-fit: contain;
+        background: #000;
+      }
+      .ins-hero-player-bar {
+        position: absolute;
+        top: 4.5rem;
+        right: 1.5rem;
+        left: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        pointer-events: none;
+      }
+      .ins-hero-player-title {
+        font-family: var(--ins-font-mono);
+        font-size: 0.76rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.78);
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+      }
+      .ins-hero-player-close {
+        pointer-events: auto;
+        border: 0;
+        background: rgba(7, 8, 11, 0.58);
+        color: #fff;
+        padding: 0.4rem 0.75rem;
+        border-radius: 999px;
+        font-family: var(--ins-font-mono);
+        font-size: 0.76rem;
+        cursor: pointer;
+        transition: background 0.16s ease;
+      }
+      .ins-hero-player-close:hover {
+        background: rgba(7, 8, 11, 0.85);
+      }
+      .ins-hero-down {
+        position: absolute;
+        left: 1.5rem;
+        bottom: 1.3rem;
+        z-index: 5;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.72);
+        text-decoration: none;
+        transition: opacity 0.4s ease, transform 0.2s ease, color 0.2s ease;
+      }
+      .ins-hero-down:hover {
+        color: #fff;
+        transform: translateY(3px);
+      }
+      .ins-hero-dots {
+        position: absolute;
+        left: 50%;
+        bottom: 1.55rem;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        transition: opacity 1s ease;
+      }
+      .ins-hero-dot-pip {
+        width: 7px;
+        height: 7px;
+        padding: 0;
+        border-radius: 999px;
+        border: 0;
+        background: rgba(255, 255, 255, 0.32);
+        cursor: pointer;
+        transition: transform 0.2s ease, background 0.2s ease, width 0.2s ease;
+      }
+      .ins-hero-dot-pip:hover {
+        background: rgba(255, 255, 255, 0.72);
+      }
+      .ins-hero-dot-pip.is-active {
+        width: 20px;
+        background: var(--ins-accent);
       }
       .ins-hero-title {
         margin: 0;

@@ -29,8 +29,7 @@ const AXIS_SPEC: Record<InterfaceProfileKey, { abbr: string; color: string }> = 
 const n = INTERFACE_PROFILE_KEYS.length;
 const cx = 140;
 const cy = 140;
-const outerR = bare ? 112 : compact ? 92 : 94;
-const innerR = bare ? 22 : 16;
+const outerR = bare ? 114 : compact ? 92 : 94;
 
 function polar(angle: number, r: number): { x: number; y: number } {
   return {
@@ -39,22 +38,31 @@ function polar(angle: number, r: number): { x: number; y: number } {
   };
 }
 
-function wedgePath(index: number, value: number): string {
-  const step = (2 * Math.PI) / n;
-  const startA = -Math.PI / 2 + index * step - step * 0.42;
-  const endA = -Math.PI / 2 + index * step + step * 0.42;
-  const r = innerR + (outerR - innerR) * Math.max(0.08, Math.min(1, value));
-  const p1 = polar(startA, innerR);
-  const p2 = polar(startA, r);
-  const p3 = polar(endA, r);
-  const p4 = polar(endA, innerR);
-  return `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y} A ${r.toFixed(2)} ${r.toFixed(2)} 0 0 1 ${p3.x} ${p3.y} L ${p4.x} ${p4.y} A ${innerR} ${innerR} 0 0 0 ${p1.x} ${p1.y} Z`;
+/** Smooth closed Catmull-Rom cubic Bezier through polar points (no sharp corners, single unified silhouette). */
+function smoothClosedPath(pts: Array<{ x: number; y: number }>, tension = 0.24): string {
+  const len = pts.length;
+  if (len < 3) return '';
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < len; i++) {
+    const p0 = pts[(i - 1 + len) % len];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % len];
+    const p3 = pts[(i + 2) % len];
+    const cp1x = Math.round((p1.x + (p2.x - p0.x) * tension) * 100) / 100;
+    const cp1y = Math.round((p1.y + (p2.y - p0.y) * tension) * 100) / 100;
+    const cp2x = Math.round((p2.x - (p3.x - p1.x) * tension) * 100) / 100;
+    const cp2y = Math.round((p2.y - (p3.y - p1.y) * tension) * 100) / 100;
+    d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2.x} ${p2.y}`;
+  }
+  return `${d} Z`;
 }
 
+// Exaggerate specificity gently (power 1.45) so standout traits visibly pull the silhouette.
 const items = INTERFACE_PROFILE_KEYS.map((key, idx) => {
   const angle = -Math.PI / 2 + (idx * 2 * Math.PI) / n;
   const val = Math.max(0, Math.min(1, Number(profile?.[key] ?? 0.5)));
-  const r = innerR + (outerR - innerR) * Math.max(0.08, val);
+  const emphasized = 0.14 + Math.pow(val, 1.45) * 0.86;
+  const r = outerR * emphasized;
   return {
     key,
     label: INTERFACE_PROFILE_LABELS[key],
@@ -62,14 +70,29 @@ const items = INTERFACE_PROFILE_KEYS.map((key, idx) => {
     color: AXIS_SPEC[key].color,
     value: val,
     pct: Math.round(val * 100),
-    wedge: wedgePath(idx, val),
+    angle,
     spokeEnd: polar(angle, outerR),
     dot: polar(angle, r),
-    labelPt: polar(angle, outerR + (compact ? 22 : 26)),
+    labelPt: polar(angle, outerR + (compact ? 22 : 25)),
   };
 });
 
-const polygonPoints = items.map((it) => `${it.dot.x},${it.dot.y}`).join(' ');
+const blobPath = smoothClosedPath(items.map((it) => it.dot));
+
+// Dominant axes drive the multi-gradient colors so each instrument's hue reflects its specificity.
+const ranked = [...items].sort((a, b) => b.value - a.value);
+const top1 = ranked[0];
+const top2 = ranked[1];
+const top3 = ranked[2];
+const bloomAxes = ranked.slice(0, 4);
+
+const uid = `if-${bare ? 'b' : compact ? 'c' : 'f'}-${items.map((i) => i.pct).join('-')}-${Math.random().toString(36).slice(2, 6)}`;
+const gradAngle = top1.angle;
+const gx1 = `${Math.round(50 + Math.cos(gradAngle) * 50)}%`;
+const gy1 = `${Math.round(50 + Math.sin(gradAngle) * 50)}%`;
+const gx2 = `${Math.round(50 - Math.cos(gradAngle) * 50)}%`;
+const gy2 = `${Math.round(50 - Math.sin(gradAngle) * 50)}%`;
+
 const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).join(' · ');
 ---
 
@@ -81,13 +104,30 @@ const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).jo
     aria-label={`Perfil de interfaz (10 ejes): ${summaryTitle}`}
   >
     <title>Perfil de Interfaz (10 ejes) · {summaryTitle}</title>
-    <circle cx={cx} cy={cy} r={outerR} fill="rgba(7,8,11,0.45)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
-    <circle cx={cx} cy={cy} r={innerR + (outerR - innerR) * 0.5} fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.4" stroke-dasharray="4 4" />
-    {items.map((it) => (
-      <path d={it.wedge} fill={it.color} fill-opacity="0.42" stroke={it.color} stroke-width="1.6" />
-    ))}
-    <polygon points={polygonPoints} fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.6" />
-    <circle cx={cx} cy={cy} r={innerR} fill="#07080b" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+    <defs>
+      <clipPath id={`${uid}-clip`}>
+        <path d={blobPath} />
+      </clipPath>
+      <linearGradient id={`${uid}-base`} x1={gx1} y1={gy1} x2={gx2} y2={gy2}>
+        <stop offset="0%" stop-color={top1.color} stop-opacity="0.92" />
+        <stop offset="52%" stop-color={top2.color} stop-opacity="0.68" />
+        <stop offset="100%" stop-color={top3.color} stop-opacity="0.32" />
+      </linearGradient>
+      {bloomAxes.map((ax, bi) => (
+        <radialGradient id={`${uid}-r${bi}`} cx={ax.dot.x} cy={ax.dot.y} r={outerR * 0.85} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color={ax.color} stop-opacity="0.72" />
+          <stop offset="100%" stop-color={ax.color} stop-opacity="0" />
+        </radialGradient>
+      ))}
+    </defs>
+    <circle cx={cx} cy={cy} r={outerR} fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+    <g clip-path={`url(#${uid}-clip)`}>
+      <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-base)`} />
+      {bloomAxes.map((_, bi) => (
+        <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-r${bi})`} />
+      ))}
+    </g>
+    <path d={blobPath} fill="none" stroke="rgba(255,255,255,0.58)" stroke-width="1.6" />
   </svg>
 ) : compact ? (
   <svg
@@ -97,24 +137,43 @@ const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).jo
     aria-label={`Perfil de interfaz (10 ejes): ${summaryTitle}`}
   >
     <title>Perfil de Interfaz (10 ejes) · {summaryTitle}</title>
-    <circle cx={cx} cy={cy} r={outerR} fill="rgba(56,189,248,0.04)" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
-    <circle cx={cx} cy={cy} r={innerR + (outerR - innerR) * 0.5} fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1" stroke-dasharray="3 3" />
+    <defs>
+      <clipPath id={`${uid}-clip`}>
+        <path d={blobPath} />
+      </clipPath>
+      <linearGradient id={`${uid}-base`} x1={gx1} y1={gy1} x2={gx2} y2={gy2}>
+        <stop offset="0%" stop-color={top1.color} stop-opacity="0.88" />
+        <stop offset="55%" stop-color={top2.color} stop-opacity="0.62" />
+        <stop offset="100%" stop-color={top3.color} stop-opacity="0.28" />
+      </linearGradient>
+      {bloomAxes.map((ax, bi) => (
+        <radialGradient id={`${uid}-r${bi}`} cx={ax.dot.x} cy={ax.dot.y} r={outerR * 0.9} gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color={ax.color} stop-opacity="0.65" />
+          <stop offset="100%" stop-color={ax.color} stop-opacity="0" />
+        </radialGradient>
+      ))}
+    </defs>
+    <circle cx={cx} cy={cy} r={outerR} fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.3" />
+    <circle cx={cx} cy={cy} r={outerR * 0.5} fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" stroke-dasharray="3 3" />
+    <g clip-path={`url(#${uid}-clip)`}>
+      <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-base)`} />
+      {bloomAxes.map((_, bi) => (
+        <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-r${bi})`} />
+      ))}
+    </g>
+    <path d={blobPath} fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.4" />
     {items.map((it) => (
-      <>
-        <path d={it.wedge} fill={it.color} fill-opacity="0.36" stroke={it.color} stroke-width="1.2" />
-        <text
-          x={it.labelPt.x}
-          y={it.labelPt.y}
-          text-anchor="middle"
-          dominant-baseline="middle"
-          fill={it.color}
-          font-size="13"
-          font-family="monospace"
-          font-weight="700"
-        >{it.abbr}</text>
-      </>
+      <text
+        x={it.labelPt.x}
+        y={it.labelPt.y}
+        text-anchor="middle"
+        dominant-baseline="middle"
+        fill={it.color}
+        font-size="12.5"
+        font-family="monospace"
+        font-weight="700"
+      >{it.abbr}</text>
     ))}
-    <circle cx={cx} cy={cy} r={innerR} fill="#0e1016" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
   </svg>
 ) : (
   <div class="ins-iface-full">
@@ -129,28 +188,47 @@ const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).jo
       role="img"
       aria-label={`Diagrama polar de interfaz (10 ejes): ${summaryTitle}`}
     >
-      {[0.25, 0.5, 0.75, 1].map((lvl) => (
+      <defs>
+        <clipPath id={`${uid}-clip`}>
+          <path d={blobPath} />
+        </clipPath>
+        <linearGradient id={`${uid}-base`} x1={gx1} y1={gy1} x2={gx2} y2={gy2}>
+          <stop offset="0%" stop-color={top1.color} stop-opacity="0.88" />
+          <stop offset="52%" stop-color={top2.color} stop-opacity="0.6" />
+          <stop offset="100%" stop-color={top3.color} stop-opacity="0.28" />
+        </linearGradient>
+        {bloomAxes.map((ax, bi) => (
+          <radialGradient id={`${uid}-r${bi}`} cx={ax.dot.x} cy={ax.dot.y} r={outerR * 0.9} gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color={ax.color} stop-opacity="0.68" />
+            <stop offset="100%" stop-color={ax.color} stop-opacity="0" />
+          </radialGradient>
+        ))}
+      </defs>
+      {[0.33, 0.66, 1].map((lvl) => (
         <circle
           cx={cx}
           cy={cy}
-          r={innerR + (outerR - innerR) * lvl}
+          r={outerR * lvl}
           fill="none"
-          stroke="rgba(255,255,255,0.11)"
+          stroke="rgba(255,255,255,0.09)"
           stroke-width="1"
         />
       ))}
       {items.map((it) => (
-        <line x1={cx} y1={cy} x2={it.spokeEnd.x} y2={it.spokeEnd.y} stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+        <line x1={cx} y1={cy} x2={it.spokeEnd.x} y2={it.spokeEnd.y} stroke="rgba(255,255,255,0.07)" stroke-width="1" />
       ))}
-      {items.map((it) => (
-        <path d={it.wedge} fill={it.color} fill-opacity="0.34" stroke={it.color} stroke-width="1.4">
-          <title>{it.label}: {it.value.toFixed(2)} ({it.pct}%)</title>
-        </path>
-      ))}
-      <polygon points={polygonPoints} fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" />
+      <g clip-path={`url(#${uid}-clip)`}>
+        <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-base)`} />
+        {bloomAxes.map((_, bi) => (
+          <rect x="0" y="0" width="280" height="280" fill={`url(#${uid}-r${bi})`} />
+        ))}
+      </g>
+      <path d={blobPath} fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.5" />
       {items.map((it) => (
         <>
-          <circle cx={it.dot.x} cy={it.dot.y} r="3.2" fill={it.color} stroke="#07080b" stroke-width="1.2" />
+          <circle cx={it.dot.x} cy={it.dot.y} r="3.2" fill={it.color} stroke="#07080b" stroke-width="1">
+            <title>{it.label}: {it.value.toFixed(2)} ({it.pct}%)</title>
+          </circle>
           <text
             x={it.labelPt.x}
             y={it.labelPt.y}
@@ -163,8 +241,6 @@ const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).jo
           >{it.abbr}</text>
         </>
       ))}
-      <circle cx={cx} cy={cy} r={innerR} fill="#0b0d12" stroke="rgba(255,255,255,0.18)" stroke-width="1.2" />
-      <text x={cx} y={cy + 0.5} text-anchor="middle" dominant-baseline="middle" fill="#9ca3af" font-size="8.5" font-family="monospace" font-weight="700">4int</text>
     </svg>
 
     <div class="ins-iface-legend">
@@ -182,8 +258,8 @@ const summaryTitle = items.map((it) => `${it.label}: ${it.value.toFixed(2)}`).jo
 
 <style>
   .ins-iface-bare {
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     flex-shrink: 0;
     display: block;
   }

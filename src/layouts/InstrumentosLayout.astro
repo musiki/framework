@@ -73,7 +73,63 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
           <a class="ins-nav-link" href={loginHref}>Ingresar</a>
         )}
       </nav>
+
+      <button
+        type="button"
+        class="ins-mob-toggle"
+        id="ins-mob-toggle"
+        aria-label="Abrir menú"
+        aria-expanded="false"
+        aria-controls="ins-mob-drawer"
+      >
+        <span class="ins-mob-bars" aria-hidden="true"></span>
+      </button>
     </header>
+
+    <!-- Full-window mobile accordion menu -->
+    <div class="ins-mob-drawer" id="ins-mob-drawer" hidden>
+      <div class="ins-mob-drawer-inner">
+        <details class="ins-mob-acc" open>
+          <summary>MODI · Muestra de obras destacadas</summary>
+          <div class="ins-mob-acc-body">
+            <a href="/" class="ins-mob-link">Inicio · Hero y Galería</a>
+            <a href="/#gallery" class="ins-mob-link">Explorar archivo filtrable</a>
+          </div>
+        </details>
+
+        <details class="ins-mob-acc">
+          <summary>Ética Instrumental (Tresch &amp; Dolan)</summary>
+          <div class="ins-mob-acc-body">
+            <a href="/etica" class="ins-mob-link">Taxonomía, votos y foros</a>
+            <a href="/#etica" class="ins-mob-link">Las 4 dimensiones éticas</a>
+          </div>
+        </details>
+
+        <details class="ins-mob-acc">
+          <summary>Grafo MOAIE e Interfaz</summary>
+          <div class="ins-mob-acc-body">
+            <a href="/moaie" class="ins-mob-link">Visor-Grafo SOOG interactivo</a>
+            <a href="/moaie#instrumentos-untref" class="ins-mob-link">Instrumentos UNTREF</a>
+            <a href="/moaie#metodologia-moaie" class="ins-mob-link">Cómo funciona MOAIE y pesos</a>
+            <a href="/moaie#perfil-interfaz" class="ins-mob-link">Los 10 parámetros de Interfaz</a>
+          </div>
+        </details>
+
+        <details class="ins-mob-acc">
+          <summary>Cátedras Musiki &amp; Cuenta</summary>
+          <div class="ins-mob-acc-body">
+            <a href={`${musikiBase}/i1/proyecto`} class="ins-mob-link">+ Subir Proyecto (Instrumento I)</a>
+            <a href={`${musikiBase}/i2/proyecto`} class="ins-mob-link">+ Subir Proyecto (Instrumento II)</a>
+            <a href={musikiBase} class="ins-mob-link">Ir a Musiki LMS</a>
+            {viewer ? (
+              <a href={logoutHref} class="ins-mob-link">Cerrar sesión ({viewer.name})</a>
+            ) : (
+              <a href={loginHref} class="ins-mob-link is-accent">Ingresar con cuenta Musiki</a>
+            )}
+          </div>
+        </details>
+      </div>
+    </div>
 
     <main class:list={['ins-main', { 'ins-main--padded': !fullBleedHero }]}>
       <slot />
@@ -106,6 +162,27 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
     </footer>
 
     <script>
+      // Mobile full-window accordion menu toggle
+      const mobToggle = document.getElementById('ins-mob-toggle');
+      const mobDrawer = document.getElementById('ins-mob-drawer');
+      if (mobToggle && mobDrawer) {
+        const setMobOpen = (open: boolean) => {
+          mobDrawer.hidden = !open;
+          mobToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          mobToggle.classList.toggle('is-open', open);
+          document.body.classList.toggle('ins-mob-open', open);
+        };
+        mobToggle.addEventListener('click', () => {
+          setMobOpen(mobDrawer.hidden);
+        });
+        mobDrawer.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', () => setMobOpen(false));
+        });
+        document.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape' && !mobDrawer.hidden) setMobOpen(false);
+        });
+      }
+
       // Global Reddit-style vote handler for any `.ins-vote[data-vote-type][data-vote-id]`
       document.addEventListener('click', async (ev) => {
         const target = ev.target instanceof HTMLElement ? ev.target.closest('[data-vote-dir]') : null;
