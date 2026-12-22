@@ -171,8 +171,8 @@ const INTERFACE_AXES_GUIDE = [
     name: 'Mapping (Mapeo)',
     color: '#fb923c',
     authors: 'Malloch et al. (2006), Hunt, Wanderley & Paradis (2000), Hardjowirogo (2017)',
-    def: 'Correspondencia estructural (M: R^m → R^n) entre parámetros gestuales de entrada y parámetros acústicos de salida, incluyendo linealidad, latencia (<10 ms) y reversibilidad para el control en lazo cerrado.',
-    scale: '0.0 = mapeo N:M o N:1 opaco/indirecto · 1.0 = mapeo 1:1 directo, continuo y físicamente legible en tiempo real.',
+    def: 'Correspondencia estructural ($M: \\mathbb{R}^m \\to \\mathbb{R}^n$) entre parámetros gestuales de entrada y parámetros acústicos de salida, incluyendo linealidad, latencia ($<10\\,\\mathrm{ms}$) y reversibilidad para el control en lazo cerrado.',
+    scale: '0.0 = mapeo $N:M$ o $N:1$ opaco/indirecto · 1.0 = mapeo $1:1$ directo, continuo y físicamente legible en tiempo real.',
     future: 'Mapeos no-prompting en IA (Palle Dahlstedt), mapeos cross-adaptativos y "hiperstición gestual" donde micro-gestos reescriben dinámicamente la topología de la propia función de mapeo.',
   },
   {
@@ -327,20 +327,26 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
             <h3>1. Cinco facetas en ontología plana (no un árbol estático)</h3>
             <p>
               A diferencia de las clasificaciones jerárquicas clásicas en forma de árbol (como Sachs-Hornbostel, centrada en el cuerpo vibrante), <strong>MOAIE</strong> modela cada instrumento como una tupla de cinco facetas co-constitutivas:
-              <code class="moaie-code">I = (M, O, A, I, E)</code> — <em>Material</em> (<code class="moaie-code">1mat</code>), <em>Objeto</em> (<code class="moaie-code">2obj</code>), <em>Agente</em> (<code class="moaie-code">3agn</code>), <em>Interacción</em> (<code class="moaie-code">4int</code>) y <em>Entorno</em> (<code class="moaie-code">5env</code>).
+              {'$\\mathcal{I} = (M, O, A, I, E)$'} — <em>Material</em> (<code class="moaie-code">1mat</code>), <em>Objeto</em> (<code class="moaie-code">2obj</code>), <em>Agente</em> (<code class="moaie-code">3agn</code>), <em>Interacción</em> (<code class="moaie-code">4int</code>) y <em>Entorno</em> (<code class="moaie-code">5env</code>).
             </p>
             <p>
-              Ninguna faceta ocupa un lugar privilegiado a priori: el sistema sustituye el árbol taxonómico por un <strong>grafo de circuitos y retroalimentaciones</strong> (inspirado en la ontografía, la ontología plana y los organogramas composicionales de Mantle Hood). La función acústica o expresiva emerge en la interfaz entre facetas y se registra en nodos transversales de <em>Principios de Función</em> (<code class="moaie-code">0pri</code>). Cuando la interacción modifica o realimenta el comportamiento del material o del sistema en tiempo real, el instrumento se marca como <strong>recursivo</strong> (<code class="moaie-code">R(I): I → M</code>).
+              Ninguna faceta ocupa un lugar privilegiado a priori: el sistema sustituye el árbol taxonómico por un <strong>grafo de circuitos y retroalimentaciones</strong> (inspirado en la ontografía, la ontología plana y los organogramas composicionales de Mantle Hood). La función acústica o expresiva emerge en la interfaz entre facetas y se registra en nodos transversales de <em>Principios de Función</em> (<code class="moaie-code">0pri</code>). Cuando la interacción modifica o realimenta el comportamiento del material o del sistema en tiempo real, el instrumento se marca como <strong>recursivo</strong> ({'$\\mathcal{R}(\\mathcal{I}): I \\to M$'}).
             </p>
           </div>
 
           <div class="ins-card moaie-prose-card">
-            <h3>2. Tres capas rigurosas y qué mide realmente el vector [0..1]⁵</h3>
+            <h3>2. Tres capas rigurosas y qué mide realmente el vector {'$[0,1]^5$'}</h3>
             <p>
-              El modelo opera en tres capas con igual peso ontológico: <strong>acústica</strong> (medible/simulable por FEM o DSP), <strong>ontológica</strong> (relaciones en el grafo y lógica de agencias) y <strong>ficcional / hiperreal</strong> (diseños especulativos que declaran un cambio explícito de reglas del mundo <code class="moaie-code">Δ</code>).
+              El modelo opera en tres capas con igual peso ontológico: <strong>acústica</strong> (medible/simulable por FEM o DSP), <strong>ontológica</strong> (relaciones en el grafo y lógica de agencias) y <strong>ficcional / hiperreal</strong> (diseños especulativos que declaran un cambio explícito de reglas del mundo {'$\\Delta$'}).
             </p>
             <p>
-              ¿Qué significa el número entre <strong>0.0 y 1.0</strong> en cada eje del radar? En la formalización de <code class="moaie-code">onto-lab</code> y <code class="moaie-code">SOM-criteria</code>, cada instrumento se describe primero como un <strong>registro de criterios tipados + conexiones de grafo</strong>. Sobre ese registro se calcula una <strong>distancia mixta tipo Gower</strong> (<code class="moaie-code">d(x, y)</code>) ponderada por confiabilidad. El vector MOAIE de cinco números es un <strong>resumen derivado de novedad o desplazamiento por faceta</strong> (<code class="moaie-code">n_f(x) = d_f(x, nn_f(x))</code>) respecto de un instrumento tradicional de referencia: cuanto más cerca de <strong>1.0</strong>, mayor es el apartamiento, hibridación, autonomía o protagonismo de esa faceta en la obra.
+              ¿Qué significa el número entre <strong>0.0 y 1.0</strong> en cada eje del radar? En la formalización de <code class="moaie-code">onto-lab</code> y <code class="moaie-code">SOM-criteria</code>, cada instrumento se describe primero como un <strong>registro de criterios tipados + conexiones de grafo</strong>. Sobre ese registro se calcula una <strong>distancia mixta tipo Gower</strong> ponderada por confiabilidad:
+            </p>
+            <div class="moaie-math-block">
+              {'$$d(x,y) = \\frac{\\sum_{k} w_k\\,\\mathbb{1}_{xy}(k)\\,\\delta_k(x_k,y_k)}{\\sum_{k} w_k\\,\\mathbb{1}_{xy}(k)}$$'}
+            </div>
+            <p>
+              El vector MOAIE de cinco números es un <strong>resumen derivado de novedad o desplazamiento por faceta</strong>: {'$n_f(x) = d_f(x, \\mathrm{nn}_f(x))$'} respecto de su instrumento tradicional más cercano. Cuanto más cerca de <strong>1.0</strong>, mayor es el apartamiento, hibridación, autonomía o protagonismo de esa faceta en la obra.
             </p>
           </div>
         </div>
@@ -376,7 +382,7 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
           <div class="ins-card moaie-prose-card">
             <h3>4. Niveles de confiabilidad (Tiers T1–T5) y pesos en la distancia</h3>
             <p>
-              No todos los datos tienen el mismo grado de anclaje empírico. En el cálculo de distancia de Gower, el modelo asigna un <strong>peso por defecto <code class="moaie-code">w_k</code></strong> según el origen del criterio (y omite criterios no observados bajo regla de <em>mundo abierto</em>, sin penalizar lo ausente):
+              No todos los datos tienen el mismo grado de anclaje empírico. En el cálculo de distancia de Gower, el modelo asigna un <strong>peso por defecto {'$w_k$'}</strong> según el origen del criterio (y omite criterios no observados bajo regla de <em>mundo abierto</em>, sin penalizar lo ausente):
             </p>
             <div class="moaie-table-wrap">
               <table class="moaie-table">
@@ -439,7 +445,7 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
               </table>
             </div>
             <p style="margin-top:0.8rem; font-size:0.82rem; color:var(--ins-muted);">
-              Los pesos entre facetas (<code class="moaie-code">ω_f</code>) son iguales por defecto, pero el modelo los mantiene explícitos y ajustables: cambiar qué faceta pesa más equivale a generar otra organología posible.
+              Los pesos entre facetas ({'$d = \\sum_f \\omega_f d_f$'}, con {'$\\sum_f \\omega_f = 1$'}) son iguales por defecto, pero el modelo los mantiene explícitos y ajustables: cambiar qué faceta pesa más equivale a generar otra organología posible.
             </p>
           </div>
         </div>
@@ -636,6 +642,12 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
       }
       .moaie-prose-card p:last-child {
         margin-bottom: 0;
+      }
+      .moaie-math-block {
+        margin: 0.7rem 0;
+        padding: 0.5rem 0.65rem;
+        overflow-x: auto;
+        text-align: center;
       }
 
       .moaie-axes-grid {

@@ -39,6 +39,9 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/logo-musiki.png" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous" />
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous" is:inline></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" crossorigin="anonymous" is:inline></script>
   </head>
   <body class="ins-body" data-viewer-signed-in={viewer ? 'true' : 'false'} data-login-href={loginHref}>
     <header class="ins-header">
@@ -160,6 +163,28 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
         </div>
       </div>
     </footer>
+
+    <script is:inline>
+      // Auto-render KaTeX math ($...$, $$...$$, \(...\), \[...\]) across portal prose
+      window.addEventListener('DOMContentLoaded', () => {
+        const render = () => {
+          if (typeof window.renderMathInElement === 'function') {
+            window.renderMathInElement(document.body, {
+              delimiters: [
+                { left: '$$', right: '$$', display: true },
+                { left: '\\[', right: '\\]', display: true },
+                { left: '$', right: '$', display: false },
+                { left: '\\(', right: '\\)', display: false },
+              ],
+              ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+              throwOnError: false,
+            });
+          }
+        };
+        if (typeof window.renderMathInElement === 'function') render();
+        else window.addEventListener('load', render, { once: true });
+      });
+    </script>
 
     <script>
       // Mobile full-window accordion menu toggle

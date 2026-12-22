@@ -30,6 +30,7 @@ export const DEFAULT_N = 4;
 
 export const AXIS = ['M', 'O', 'A', 'I', 'E'];
 export const PROFILE_KEYS = ['affordance', 'liveness', 'playability', 'learnability', 'situatedness', 'mediality', 'mapping', 'sensorimotor_scheme', 'ergonomics', 'expressivity'];
+const PROFILE_AXIS_COLORS = ['#38bdf8', '#22d3ee', '#2dd4bf', '#34d399', '#a3e635', '#facc15', '#fb923c', '#f87171', '#e879f9', '#a78bfa'];
 export const PALETTE = ['#1D9E75', '#3266ad', '#A32D2D', '#7F77DD', '#EF9F27', '#2AACBB', '#D4602A', '#B2983E', '#8A8A9A', '#1C3C78', '#C0518A', '#5BA646'];
 
 export const ZOOM_MIN = 1;
@@ -1427,6 +1428,82 @@ export class SoogDashboard extends Base {
     };
   }
 
+  _profileRadarOpts(t) {
+    return {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: this._reducedMotion() ? false : { duration: 280 },
+      elements: {
+        line: { tension: 0.42 },
+      },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, color: t.text, boxWidth: 12, padding: 14, usePointStyle: true, pointStyle: 'circle' } },
+      },
+      scales: {
+        r: {
+          min: 0, max: 1,
+          ticks: { stepSize: 0.25, font: { size: 9 }, backdropColor: 'transparent', color: t.muted, callback: (v) => String(Math.round(v * 100) / 100) },
+          grid: { circular: true, color: t.grid },
+          angleLines: { color: t.grid },
+          pointLabels: {
+            font: { size: 11, weight: '600' },
+            color: (ctx) => PROFILE_AXIS_COLORS[ctx.index % PROFILE_AXIS_COLORS.length] || t.text,
+          },
+        },
+      },
+    };
+  }
+
+  _profileDs(r, multi) {
+    const c = r.color;
+    const vals = Array.isArray(r.profile) ? r.profile : [];
+    const ranked = vals.map((v, i) => ({ v: Number(v || 0), i })).sort((a, b) => b.v - a.v);
+    const top1 = ranked[0]?.i ?? 0;
+    const top2 = ranked[1]?.i ?? 1;
+    const top3 = ranked[2]?.i ?? 2;
+    const c1 = PROFILE_AXIS_COLORS[top1 % PROFILE_AXIS_COLORS.length];
+    const c2 = PROFILE_AXIS_COLORS[top2 % PROFILE_AXIS_COLORS.length];
+    const c3 = PROFILE_AXIS_COLORS[top3 % PROFILE_AXIS_COLORS.length];
+    const angle = -Math.PI / 2 + (top1 * 2 * Math.PI) / 10;
+
+    return {
+      label: r.title,
+      data: r.profile,
+      fill: true,
+      tension: 0.42,
+      borderColor: multi ? c : 'rgba(255,255,255,0.58)',
+      borderWidth: multi ? 2 : 1.6,
+      pointBackgroundColor: multi ? c : PROFILE_AXIS_COLORS,
+      pointBorderColor: 'rgba(7,8,11,0.75)',
+      pointBorderWidth: 1,
+      pointRadius: multi ? 2.5 : 3.2,
+      pointHoverRadius: 5,
+      backgroundColor: (ctx) => {
+        const chart = ctx.chart;
+        const area = chart && chart.chartArea;
+        if (!area) return rgba(multi ? c : c1, multi ? 0.22 : 0.45);
+        const cx = (area.left + area.right) / 2;
+        const cy = (area.top + area.bottom) / 2;
+        const rad = Math.min(area.right - area.left, area.bottom - area.top) * 0.5;
+        const x1 = cx + Math.cos(angle) * rad;
+        const y1 = cy + Math.sin(angle) * rad;
+        const x2 = cx - Math.cos(angle) * rad;
+        const y2 = cy - Math.sin(angle) * rad;
+        const grad = chart.ctx.createLinearGradient(x1, y1, x2, y2);
+        if (multi) {
+          grad.addColorStop(0, rgba(c, 0.44));
+          grad.addColorStop(0.55, rgba(c1, 0.26));
+          grad.addColorStop(1, rgba(c, 0.1));
+        } else {
+          grad.addColorStop(0, rgba(c1, 0.72));
+          grad.addColorStop(0.52, rgba(c2, 0.46));
+          grad.addColorStop(1, rgba(c3, 0.2));
+        }
+        return grad;
+      },
+    };
+  }
+
   _ds(r) {
     const c = r.color;
     return { label: r.title, fill: true, backgroundColor: rgba(c, 0.12), borderColor: c, borderWidth: 1.5, pointBackgroundColor: c, pointRadius: 2.5 };
@@ -1481,10 +1558,11 @@ export class SoogDashboard extends Base {
       const L = this.labels;
       const pl = Array.isArray(L.profileLabels) && L.profileLabels.length === 10 ? L.profileLabels : DEFAULT_LABELS.profileLabels;
       if (withP.length) {
+        const multi = withP.length > 1;
         this._addChart(Chart, parts.c2, {
           type: 'radar',
-          data: { labels: pl, datasets: withP.map((r) => ({ ...this._ds(r), data: r.profile })) },
-          options: this._radarOpts(t, true, false),
+          data: { labels: pl, datasets: withP.map((r) => this._profileDs(r, multi)) },
+          options: this._profileRadarOpts(t),
         }, 'compare');
       }
     }
