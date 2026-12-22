@@ -1,6 +1,7 @@
 ---
 import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
 import MoaieRadarCard from '../../components/instrumentos/MoaieRadarCard.astro';
+import InterfaceRadarCard from '../../components/instrumentos/InterfaceRadarCard.astro';
 import { SOOG_DASHBOARD_LABELS_ES } from '../../lib/instruments/courses.ts';
 import { listPublishedProjects, resolvePortalViewer } from '../../lib/instrumentos-portal/service.ts';
 
@@ -103,6 +104,109 @@ const META_TAXONOMIES = [
   { name: 'MOAIE / SOOG (este sistema)', year: '2026', m: '0.7', o: '0.7', a: '0.5', i: '0.9', e: '0.7', focus: 'Balance vectorial plano sin eje privilegiado' },
 ];
 
+const INTERFACE_AXES_GUIDE = [
+  {
+    abbr: 'AF',
+    key: 'affordance',
+    name: 'Affordance',
+    color: '#38bdf8',
+    authors: 'Gibson (1979), Tullberg (2022), Costall (1997), Malafouris (2013), Noë (2004)',
+    def: 'Posibilidades de acción que el sistema instrumento-entorno ofrece directamente a un intérprete dentro de un nicho musical, percibidas de modo amodal y sensoriomotor sin mediar análisis simbólico previo.',
+    scale: '0.0 = espacio de acción restringido o alta barrera perceptual · 1.0 = repertorio amplio, matizado y directamente legible en el acoplamiento cuerpo-objeto.',
+    future: 'Interfaces de anti-affordance y agencia descompuesta (tipo QWOP) donde la resistencia deliberada genera nuevas gramáticas motoras, o materiales programables 4D cuyas affordances mutan durante la obra.',
+  },
+  {
+    abbr: 'LV',
+    key: 'liveness',
+    name: 'Liveness',
+    color: '#22d3ee',
+    authors: 'Croft (2007), Auslander (2008), Hardjowirogo (2017)',
+    def: 'Transparencia perceptual de la cadena causal entre el gesto físico del ejecutante y el sonido resultante desde la perspectiva de la audiencia ("esfuerzo percibido"). Distinta de la medialidad: atañe al acceso epistemológico del público.',
+    scale: '0.0 = opacidad causal total (el público no distingue ejecución en vivo de playback) · 1.0 = cada matiz sonoro es visiblemente trazable a un gesto y esfuerzo corporal.',
+    future: 'Liveness aumentado en sistemas híbridos y WebXR mediante visualización diegética de señales (bio-sensado EEG/fNIRS o proyecciones de estado que vuelven legible el esfuerzo invisible).',
+  },
+  {
+    abbr: 'PL',
+    key: 'playability',
+    name: 'Playability (Tocabilidad)',
+    color: '#2dd4bf',
+    authors: 'Organología NIME · Hardjowirogo (2017), McKay (2018)',
+    def: 'Accesibilidad motora inmediata del instrumento: facilidad para iniciar, sostener y variar sonido controlado sin barreras técnicas prohibitivas. Define el umbral de entrada (no el techo expresivo).',
+    scale: '0.0 = años de técnica previa para lograr tono estable (p. ej. violín) · 1.0 = acceso inmediato con umbral casi cero para cualquier principiante.',
+    future: 'Instrumentos adaptativos con andamiaje dinámico que ajustan su umbral de entrada en tiempo real según el perfil motor del intérprete, incluyendo accesibilidad aumentada e interfaces interespecie.',
+  },
+  {
+    abbr: 'LR',
+    key: 'learnability',
+    name: 'Learnability (Aprendibilidad)',
+    color: '#34d399',
+    authors: 'Di Paolo et al. (2017), Tullberg (2022), Malafouris (2013)',
+    def: 'Velocidad y pendiente de la curva con la que el ejecutante adquiere esquemas sensoriomotores funcionales, y grado de transferencia desde otros instrumentos o gestualidades cotidianas.',
+    scale: '0.0 = curva muy empinada, mínima transferencia y exigencia de tutela especializada · 1.0 = competencia funcional en horas y alta transferencia de esquemas previos.',
+    future: 'Co-aprendizaje simétrico (co-adaptive AI / Palle Dahlstedt) donde el instrumento aprende simultáneamente del gesto del músico, acortando o reconfigurando la curva pedagógica.',
+  },
+  {
+    abbr: 'ST',
+    key: 'situatedness',
+    name: 'Situatedness (Situacionalidad)',
+    color: '#a3e635',
+    authors: 'Heidegger (1927), Merleau-Ponty (1945), Dreyfus (1991, 2007), Ihde (1990), Brooks (1991), Clark (1998), Di Scipio (2003)',
+    def: 'Condición fenomenológica por la cual la acción musical emerge del acoplamiento encarnado y dinámico con un entorno acústico, espacial y cultural concreto ("a la mano" / Zuhandenheit), resistiendo la reducción a reglas abstractas.',
+    scale: '0.0 = dispositivo descontextualizado gobernado por reglas fijas indiferentes al lugar · 1.0 = instrumento inseparable de la acústica, la arquitectura o el nicho ecológico-cultural.',
+    future: 'Sistemas enactivos y robótica subsunción (Brooks / Di Scipio) que se re-afinan y co-evolucionan con la acústica viva de una sala, una red distribuida o un ecosistema exterior.',
+  },
+  {
+    abbr: 'MD',
+    key: 'mediality',
+    name: 'Mediality (Medialidad)',
+    color: '#facc15',
+    authors: 'Burrows (1987), Alperson (2007, 2008), Auslander (2008), Hardjowirogo (2017)',
+    def: 'Capacidad del instrumento de operar como "objeto transicional" entre el cuerpo y el sonido, difuminando la frontera entre adentro y afuera. Mide la fusión fenomenológica cuerpo-instrumento (no la cantidad de pantallas o medios).',
+    scale: '0.0 = mediación digital opaca sin cuerpo mecánico (laptop + DAW) · 0.5 = mediación mecánica (piano) · 0.7 = acoplamiento directo (guitarra) · 1.0 = extensión protésica del cuerpo (violín/flauta).',
+    future: 'Prótesis sónicas, exoesqueletos hápticos e interfaces cerebro-computadora (EEG/fNIRS) que desplazan el límite Alpersoniano entre cuerpo biológico y resonador artificial.',
+  },
+  {
+    abbr: 'MP',
+    key: 'mapping',
+    name: 'Mapping (Mapeo)',
+    color: '#fb923c',
+    authors: 'Malloch et al. (2006), Hunt, Wanderley & Paradis (2000), Hardjowirogo (2017)',
+    def: 'Correspondencia estructural (M: R^m → R^n) entre parámetros gestuales de entrada y parámetros acústicos de salida, incluyendo linealidad, latencia (<10 ms) y reversibilidad para el control en lazo cerrado.',
+    scale: '0.0 = mapeo N:M o N:1 opaco/indirecto · 1.0 = mapeo 1:1 directo, continuo y físicamente legible en tiempo real.',
+    future: 'Mapeos no-prompting en IA (Palle Dahlstedt), mapeos cross-adaptativos y "hiperstición gestual" donde micro-gestos reescriben dinámicamente la topología de la propia función de mapeo.',
+  },
+  {
+    abbr: 'SM',
+    key: 'sensorimotor_scheme',
+    name: 'Sensorimotor Scheme (Esquema Sensoriomotor)',
+    color: '#f87171',
+    authors: 'Di Paolo et al. (2017), O’Regan & Noë, Tullberg (2022), Malafouris (2013), DeSouza (2017), Leman et al. (2017)',
+    def: 'Patrones internalizados de coordinación percepción-acción ("redes espaciales" en los dedos o el cuerpo) que permiten operar el instrumento de forma sub-cognitiva. En instrumentos experimentales nuevos suele iniciar bajo (0.1–0.4).',
+    scale: '0.0 = operación consciente gesto a gesto sin esquema internalizado · 0.5 = vocabulario parcial o transferido · 1.0 = integración corporal completa y virtuosismo.',
+    future: 'Entrenamiento de alteridades corporales y "cuerpos instrumentalizados" (Decomposed Agency) donde cada articulación o señal biométrica funda una nueva gramática sensoriomotora.',
+  },
+  {
+    abbr: 'ER',
+    key: 'ergonomics',
+    name: 'Ergonomics (Ergonomía / Setup)',
+    color: '#e879f9',
+    authors: 'Alperson (2007, 2008), Hardjowirogo (2017)',
+    def: 'Configuración física de soporte y grado de integración corporal del dispositivo: codifica si el instrumento es portátil en mano, vestido en el cuerpo, apoyado en piso, mesa, atril o rack fijo.',
+    scale: '0.0–0.1 = rack fijo · 0.1–0.3 = atril/soporte · 0.2–0.4 = mesa (tabletop) · 0.5–0.7 = piso · 0.7–0.9 = montado al cuerpo · 0.9–1.0 = manual/portátil libre.',
+    future: 'Wearables biomiméticos, instrumentos textiles/blandos y setups ambulatorios auto-amplificados (como los circuitos embebidos autónomos sin computadora externa).',
+  },
+  {
+    abbr: 'EX',
+    key: 'expressivity',
+    name: 'Expressivity (Expresividad)',
+    color: '#a78bfa',
+    authors: 'Croft (2007), Hardjowirogo (2017)',
+    def: 'Dimensionalidad efectiva, resolución (umbral mínimo perceptible) y rango dinámico del espacio de control: en qué medida variaciones sutiles del gesto se traducen en diferenciación sonora musicalmente significativa.',
+    scale: '0.0 = control binario ON/OFF sin gradiente · 1.0 = control continuo multidimensional de alta resolución con matiz acústico fino.',
+    future: 'Espacios expresivos no lineales y co-agenciales donde el matiz emerge tanto del micro-control humano como de regímenes caóticos, enjambres (Boids) o retroalimentación acústica.',
+  },
+];
+
 const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = [
   { key: 'M', color: '#f59e0b' },
   { key: 'O', color: '#38bdf8' },
@@ -179,7 +283,10 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
                     <p class="untref-authors">{proj.memberNames.join(' · ')}</p>
                     {proj.family && <p class="untref-family">{proj.family}</p>}
                   </div>
-                  <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                  <div style="display:flex; gap:0.35rem; align-items:center; flex-shrink:0;">
+                    <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                    <InterfaceRadarCard profile={proj.interfaceProfile} compact={true} />
+                  </div>
                 </div>
 
                 <div class="untref-vector-strip" aria-label="Vector MOAIE">
@@ -335,6 +442,36 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
               Los pesos entre facetas (<code class="moaie-code">ω_f</code>) son iguales por defecto, pero el modelo los mantiene explícitos y ajustables: cambiar qué faceta pesa más equivale a generar otra organología posible.
             </p>
           </div>
+        </div>
+      </section>
+
+      <!-- 4. LOS 10 PARÁMETROS DEL PERFIL DE INTERFAZ (4int / 60-ctx-interactions) -->
+      <section class="moaie-section" id="perfil-interfaz" aria-labelledby="iface-heading">
+        <header class="moaie-section-header">
+          <div>
+            <span class="ins-kicker">Capa 4int · Interacción e Interfaces (60-ctx-interactions / 03-soog)</span>
+            <h2 id="iface-heading" class="moaie-section-title">Los 10 Parámetros del Diagrama Polar de Interfaz</h2>
+            <p class="moaie-lead">
+              Cada instrumento se analiza además con un <strong>diagrama polar (radar circular de 10 radios)</strong> que desglosa la faceta de Interacción (<code class="moaie-code">4int</code>). A diferencia de las barras aisladas, su forma circular permite leer de un golpe la tensión entre accesibilidad, fusión corporal, transparencia causal y potencial expresivo.
+            </p>
+          </div>
+        </header>
+
+        <div class="moaie-iface-grid">
+          {INTERFACE_AXES_GUIDE.map((item) => (
+            <article class="ins-card moaie-iface-card" style={`--iface-color:${item.color};`}>
+              <header class="moaie-iface-head">
+                <span class="moaie-iface-badge">{item.abbr}</span>
+                <div>
+                  <h4>{item.name}</h4>
+                  <span class="moaie-iface-authors">{item.authors}</span>
+                </div>
+              </header>
+              <p class="moaie-iface-def">{item.def}</p>
+              <p class="moaie-iface-scale"><strong>Escala (0.0 → 1.0):</strong> {item.scale}</p>
+              <p class="moaie-iface-future"><strong>Horizonte especulativo:</strong> {item.future}</p>
+            </article>
+          ))}
         </div>
       </section>
     </div>
@@ -604,6 +741,65 @@ const AXIS_LABELS: Array<{ key: 'M' | 'O' | 'A' | 'I' | 'E'; color: string }> = 
       }
       .moaie-table tr.is-highlight td {
         background: rgba(16, 185, 129, 0.09);
+      }
+
+      .moaie-iface-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 1rem;
+      }
+      .moaie-iface-card {
+        border-top: 3px solid var(--iface-color);
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+      }
+      .moaie-iface-head {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+      }
+      .moaie-iface-badge {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        font-family: var(--ins-font-mono);
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: #07080b;
+        background: var(--iface-color);
+        flex-shrink: 0;
+      }
+      .moaie-iface-head h4 {
+        margin: 0;
+        font-size: 1rem;
+      }
+      .moaie-iface-authors {
+        display: block;
+        font-size: 0.72rem;
+        color: var(--ins-muted);
+      }
+      .moaie-iface-def {
+        margin: 0;
+        font-size: 0.84rem;
+        color: #e5e7eb;
+        line-height: 1.55;
+      }
+      .moaie-iface-scale {
+        margin: 0;
+        font-size: 0.78rem;
+        color: var(--ins-muted);
+        line-height: 1.48;
+      }
+      .moaie-iface-future {
+        margin: auto 0 0;
+        padding-top: 0.55rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        font-size: 0.78rem;
+        color: #cbd5e1;
+        line-height: 1.48;
       }
 
       @media (max-width: 640px) {

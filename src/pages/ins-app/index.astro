@@ -1,6 +1,7 @@
 ---
 import InstrumentosLayout from '../../layouts/InstrumentosLayout.astro';
 import MoaieRadarCard from '../../components/instrumentos/MoaieRadarCard.astro';
+import InterfaceRadarCard from '../../components/instrumentos/InterfaceRadarCard.astro';
 import {
   listEthicsTags,
   listPublishedProjects,
@@ -74,10 +75,20 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
               {proj.family && <span class="ins-pill">{proj.family}</span>}
             </div>
 
-            <h1 class="ins-hero-title">
-              <a href={`/${proj.slug}`}>{proj.title}</a>
-              <span class="ins-hero-year">{proj.year}</span>
-            </h1>
+            <div class="ins-hero-title-row">
+              <h1 class="ins-hero-title">
+                <a href={`/${proj.slug}`}>{proj.title}</a>
+                <span class="ins-hero-year">{proj.year}</span>
+              </h1>
+              <a
+                href={`/${proj.slug}#moaie`}
+                class="ins-hero-glyphs"
+                aria-label={`Gráficos circulares MOAIE e Interfaz de ${proj.title}`}
+              >
+                <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} bare={true} />
+                <InterfaceRadarCard profile={proj.interfaceProfile} bare={true} />
+              </a>
+            </div>
 
             <p class="ins-hero-synopsis">{proj.synopsis}</p>
 
@@ -117,6 +128,18 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         </div>
       )}
     </section>
+
+    <!-- Logo UNTREF flotante bottom-right en el Hero que viaja y se acopla al footer al scrollear -->
+    <a
+      id="ins-floating-untref"
+      class="ins-floating-untref"
+      href="https://www.untref.edu.ar/carrera/musica"
+      target="_blank"
+      rel="noopener"
+      title="Licenciatura en Música · Universidad Nacional de Tres de Febrero (UNTREF)"
+    >
+      <img src="/logos/logo-untref.svg" alt="UNTREF · Licenciatura en Música" />
+    </a>
 
     <!-- 2. GALLERY DESLIZANDO + MODI FILTRABLE -->
     <div class="ins-content-layer" id="gallery">
@@ -170,7 +193,10 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
                     </h3>
                     <p class="ins-slide-authors">{proj.memberNames.join(', ')}</p>
                   </div>
-                  <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                  <div style="display:flex; gap:0.25rem; align-items:center; flex-shrink:0;">
+                    <MoaieRadarCard vector={proj.moaieVector} text={proj.moaieText} compact={true} />
+                    <InterfaceRadarCard profile={proj.interfaceProfile} compact={true} />
+                  </div>
                 </div>
 
                 <p class="ins-slide-synopsis">{proj.synopsis}</p>
@@ -317,6 +343,20 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         heroStage.style.setProperty('--hero-opacity', String((1 - ratio * 0.82).toFixed(3)));
       }, { passive: true });
 
+      // 1b. UNTREF logo travels smoothly from Hero bottom-right and docks into Footer
+      const floatingUntref = document.getElementById('ins-floating-untref');
+      const footerEl = document.querySelector('.ins-footer');
+      if (floatingUntref && footerEl && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            const docked = entries.some((e) => e.isIntersecting);
+            floatingUntref.classList.toggle('is-docked', docked);
+          },
+          { rootMargin: '0px 0px -10px 0px', threshold: 0.05 },
+        );
+        io.observe(footerEl);
+      }
+
       // 2. Filmstrip sliding controls + hover video preview
       const filmstrip = document.getElementById('ins-filmstrip');
       document.querySelectorAll('[data-gallery-scroll]').forEach((btn) => {
@@ -431,6 +471,58 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         gap: 0.5rem;
         flex-wrap: wrap;
         margin-bottom: 0.75rem;
+      }
+      .ins-hero-title-row {
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+        flex-wrap: wrap;
+      }
+      .ins-hero-glyphs {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 999px;
+        background: rgba(7, 8, 11, 0.54);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(8px);
+        text-decoration: none;
+        transition: transform 0.18s ease, border-color 0.18s ease;
+      }
+      .ins-hero-glyphs:hover {
+        transform: scale(1.04);
+        border-color: rgba(16, 185, 129, 0.55);
+      }
+      .ins-floating-untref {
+        position: fixed;
+        right: 1.5rem;
+        bottom: 1.35rem;
+        z-index: 60;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.36rem 0.62rem;
+        border-radius: 999px;
+        background: rgba(7, 8, 11, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(8px);
+        opacity: 0.82;
+        transition: opacity 0.25s ease, transform 0.28s ease;
+      }
+      .ins-floating-untref:hover {
+        opacity: 1;
+        transform: translateY(-2px);
+      }
+      .ins-floating-untref.is-docked {
+        opacity: 0;
+        transform: translateY(14px);
+        pointer-events: none;
+      }
+      .ins-floating-untref img {
+        height: 20px;
+        width: auto;
+        display: block;
+        filter: brightness(0) invert(1);
       }
       .ins-hero-title {
         margin: 0;
