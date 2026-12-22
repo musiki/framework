@@ -45,10 +45,21 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
   </head>
   <body class="ins-body" data-viewer-signed-in={viewer ? 'true' : 'false'} data-login-href={loginHref}>
     <header class="ins-header">
-      <a class="ins-brand" href="/">
-        <span class="ins-brand-mark">Instrumentos</span>
-        <span class="ins-brand-sub">musiki.org.ar</span>
-      </a>
+      <div class="ins-brand-group">
+        <a
+          class="ins-header-untref"
+          href="https://www.untref.edu.ar/carrera/musica"
+          target="_blank"
+          rel="noopener"
+          title="Licenciatura en Música · Universidad Nacional de Tres de Febrero (UNTREF)"
+        >
+          <img src="/logos/logo-untref.svg" alt="UNTREF" />
+        </a>
+        <a class="ins-brand" href="/">
+          <span class="ins-brand-mark">Instrumentos</span>
+          <span class="ins-brand-sub">LICMUS</span>
+        </a>
+      </div>
 
       <nav class="ins-nav" aria-label="Navegación principal">
         <a
@@ -152,13 +163,13 @@ const logoutHref = `/api/instrumentos/sso?op=logout&r=${returnToB64}`;
             <a href={musikiBase}>Musiki LMS</a>
           </div>
           <a
-            class="ins-untref-link"
-            href="https://www.untref.edu.ar/carrera/musica"
+            class="ins-musiki-link"
+            href={musikiBase}
             target="_blank"
             rel="noopener"
-            title="Licenciatura en Música · Universidad Nacional de Tres de Febrero (UNTREF)"
+            title="Musiki LMS · musiki.org.ar"
           >
-            <img src="/logos/logo-untref.svg" alt="UNTREF · Licenciatura en Música" class="ins-untref-logo" loading="lazy" />
+            <img src="/logo-musiki.png" alt="Musiki" class="ins-musiki-logo" loading="lazy" />
           </a>
         </div>
       </div>

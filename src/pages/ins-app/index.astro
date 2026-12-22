@@ -162,16 +162,16 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
       )}
     </section>
 
-    <!-- Logo UNTREF flotante bottom-right en el Hero que viaja y se acopla al footer al scrollear -->
+    <!-- Logo Musiki flotante bottom-right en el Hero que viaja y se acopla al footer al scrollear -->
     <a
-      id="ins-floating-untref"
-      class="ins-floating-untref"
-      href="https://www.untref.edu.ar/carrera/musica"
+      id="ins-floating-musiki"
+      class="ins-floating-musiki"
+      href="https://musiki.org.ar"
       target="_blank"
       rel="noopener"
-      title="Licenciatura en Música · Universidad Nacional de Tres de Febrero (UNTREF)"
+      title="Musiki LMS · musiki.org.ar"
     >
-      <img src="/logos/logo-untref.svg" alt="UNTREF · Licenciatura en Música" />
+      <img src="/logo-musiki.png" alt="Musiki · musiki.org.ar" />
     </a>
 
     <!-- 2. GALLERY DESLIZANDO + MODI FILTRABLE -->
@@ -445,14 +445,14 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         heroStage.style.setProperty('--hero-opacity', String((1 - ratio * 0.82).toFixed(3)));
       }, { passive: true });
 
-      // 1b. UNTREF logo travels smoothly from Hero bottom-right and docks into Footer
-      const floatingUntref = document.getElementById('ins-floating-untref');
+      // 1b. Musiki logo travels smoothly from Hero bottom-right and docks into Footer
+      const floatingMusiki = document.getElementById('ins-floating-musiki');
       const footerEl = document.querySelector('.ins-footer');
-      if (floatingUntref && footerEl && 'IntersectionObserver' in window) {
+      if (floatingMusiki && footerEl && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver(
           (entries) => {
             const docked = entries.some((e) => e.isIntersecting);
-            floatingUntref.classList.toggle('is-docked', docked);
+            floatingMusiki.classList.toggle('is-docked', docked);
           },
           { rootMargin: '0px 0px -10px 0px', threshold: 0.05 },
         );
@@ -593,7 +593,7 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
       .ins-hero-glyphs:hover {
         transform: scale(1.06);
       }
-      .ins-floating-untref {
+      .ins-floating-musiki {
         position: fixed;
         right: 1.5rem;
         bottom: 1.35rem;
@@ -603,24 +603,24 @@ const years = Array.from(new Set(projects.map((p) => p.year))).sort((a, b) => b 
         background: transparent;
         border: 0;
         padding: 0;
-        opacity: 0.78;
+        opacity: 0.8;
         transition: opacity 0.35s ease, transform 0.35s ease;
       }
-      .ins-floating-untref:hover {
+      .ins-floating-musiki:hover {
         opacity: 1;
         transform: translateY(-2px);
       }
-      .ins-floating-untref.is-docked,
-      :global(body.ins-hero-listening) .ins-floating-untref {
+      .ins-floating-musiki.is-docked,
+      :global(body.ins-hero-listening) .ins-floating-musiki {
         opacity: 0;
         transform: translateY(12px);
         pointer-events: none;
       }
-      .ins-floating-untref img {
-        height: 20px;
+      .ins-floating-musiki img {
+        height: 24px;
         width: auto;
         display: block;
-        filter: brightness(0) invert(1) drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
+        filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
       }
       .ins-hero-overlay {
         transition: opacity 1s ease;
