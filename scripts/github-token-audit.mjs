@@ -131,8 +131,7 @@ const tokenChecks = [
     intent: 'leer repos de contenido durante content:pull y editor GitHub',
     checks: [
       { label: 'framework repo', path: '/repos/musiki/framework' },
-      { label: 'i1 repo', path: '/repos/musiki/i1' },
-      { label: 'i2 repo', path: '/repos/musiki/i2' },
+      { label: 'instrumentos repo', path: '/repos/musiki/instrumentos' },
       { label: 's123 repo', path: '/repos/musiki/s123' },
       { label: 'cym repo', path: '/repos/musiki/cym' },
       {
